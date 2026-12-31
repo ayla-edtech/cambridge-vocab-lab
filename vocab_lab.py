@@ -11,13 +11,26 @@ from lemma import coverage_status, known_forms, normalize
 from custom_lexicon import CustomLexicon, export_families, load_families
 from context_search import search_context
 from contractions import contraction_frequency, contraction_occurrences
+from hyphenated import find_compounds
 
 WORD = re.compile(r"[A-Za-z]+(?:['’][A-Za-z]+)*")
 
 
-def tokenize(text: str) -> list[str]:
-    """Return lowercase word forms; retain apostrophes within words."""
-    return [match.group(0).replace("’", "'").lower() for match in WORD.finditer(text)]
+def tokenize(text: str, *, hyphen_mode: str = "split") -> list[str]:
+    """返回规范化词形；教师可选择是否将连字符复合词视为整体。"""
+    if hyphen_mode not in {"split", "merge"}:
+        raise ValueError("连字符统计方式应为 split 或 merge。")
+    def basic(fragment):
+        return [m.group().replace("’", "'").lower() for m in WORD.finditer(fragment)]
+    if hyphen_mode == "split":
+        return basic(text)
+    words, previous = [], 0
+    for compound in find_compounds(text):
+        words.extend(basic(text[previous:compound.start]))
+        words.append(compound.normalized)
+        previous = compound.end
+    words.extend(basic(text[previous:]))
+    return words
 
 
 def input_groups(paths=None, *, reading=None, listening=None):
@@ -44,6 +57,7 @@ def analyze(
     listening: list[Path] | None = None,
     lemmatize: bool = False,
     lexicon: CustomLexicon | None = None,
+    hyphen_mode: str = "split",
 ) -> list[dict[str, str | int]]:
     """Count words by skill, optionally grouping known inflected word forms."""
     groups = input_groups(paths, reading=reading, listening=listening)
@@ -57,7 +71,7 @@ def analyze(
     word_forms: dict[str, Counter[str]] = defaultdict(Counter)
     for skill, group in groups.items():
         for path in sorted(group):
-            words = tokenize(path.read_text(encoding="utf-8-sig"))
+            words = tokenize(path.read_text(encoding="utf-8-sig"), hyphen_mode=hyphen_mode)
             for original in words:
                 word = (lexicon.normalize(original) if lexicon else normalize(original)) if lemmatize else original
                 totals[word] += 1
@@ -155,6 +169,7 @@ def main() -> None:
     parser.add_argument("--listening", nargs="+", action="extend", type=Path, default=[], help="Listening transcript files")
     parser.add_argument("--custom-families", type=Path, help="教师自定义词族表")
     parser.add_argument("--allow-custom-overrides", action="store_true", help="确认使用教师词族覆盖内置冲突词形")
+    parser.add_argument("--hyphen-mode", choices=["split", "merge"], default="split", help="选择拆分或整体统计连字符词")
     parser.add_argument("--lemmatize", action="store_true", help="Merge known inflected word forms into base forms")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--search", metavar="WORD", help="Find observed spellings of one known word family")
@@ -221,7 +236,7 @@ def main() -> None:
             write_csv(rows, output, fieldnames=COVERAGE_FIELDS)
             print(f"需复核的词形：{len(rows)}。已保存：{output}")
             return
-        rows = analyze(args.sources, reading=args.reading, listening=args.listening, lemmatize=args.lemmatize, lexicon=lexicon)
+        rows = analyze(args.sources, reading=args.reading, listening=args.listening, lemmatize=args.lemmatize, lexicon=lexicon, hyphen_mode=args.hyphen_mode)
         write_csv(rows, output)
     except (OSError, UnicodeError, ValueError) as error:
         parser.exit(1, f"{error}\n")

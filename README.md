@@ -176,3 +176,11 @@ python vocab_lab.py --listening examples/listening.txt --contraction-context
 同一复合词可能使用不同的连字符字形。程序将普通、标准 Unicode 和不换行连字符统一统计；原文仍保留，并且不会把长破折号误当作连字符。
 
 含多个连字符的形式也能作为一个完整复合词识别，如 state-of-the-art 或 mother-in-law，不会只截取其中一部分。
+
+### 选择拆分或整体统计
+
+默认沿用拆分规则。教师想把复合词作为完整词汇复习时，可使用整体统计选项；普通统计结果将把 part-time 计为一个词。
+
+```sh
+python vocab_lab.py --reading examples/reading.txt --hyphen-mode merge
+```
