@@ -3,6 +3,13 @@ from hyphenated import find_compounds
 
 
 class HyphenatedTests(unittest.TestCase):
+    def test_compound_possessive_is_not_split_in_merge_mode(self):
+        from vocab_lab import tokenize
+        item=find_compounds("mother-in-law’s")[0]
+        self.assertEqual(item.normalized,"mother-in-law's")
+        self.assertEqual(tokenize("mother-in-law’s bag",hyphen_mode="merge"),["mother-in-law's","bag"])
+
+
     def test_fullwidth_hyphen_preserves_source_spelling(self):
         item=find_compounds("well－known")[0]
         self.assertEqual((item.normalized,item.original),("well-known","well－known"))
