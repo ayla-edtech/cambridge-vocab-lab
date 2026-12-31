@@ -3,6 +3,11 @@ from hyphenated import find_compounds
 
 
 class HyphenatedTests(unittest.TestCase):
+    def test_fullwidth_hyphen_preserves_source_spelling(self):
+        item=find_compounds("well－known")[0]
+        self.assertEqual((item.normalized,item.original),("well-known","well－known"))
+
+
     def test_no_partial_compounds_inside_product_codes(self):
         self.assertEqual(find_compounds("abc-part2 _part-time x-part-time_"),[])
         self.assertEqual([x.normalized for x in find_compounds("part-time job")],["part-time"])

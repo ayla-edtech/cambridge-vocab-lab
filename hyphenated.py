@@ -4,9 +4,9 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-HYPHENS = "-‐‑"  # 普通连字符、Unicode 连字符、不换行连字符
+HYPHENS = "-‐‑－"  # 普通连字符、Unicode 连字符、不换行连字符
 TRANSLATE = str.maketrans({character: "-" for character in HYPHENS})
-COMPOUND = re.compile(r"(?<![\w‐‑-])[A-Za-z]+(?:[-‐‑][A-Za-z]+)+(?![\w‐‑-])")
+COMPOUND = re.compile(r"(?<![\w‐‑－-])[A-Za-z]+(?:[-‐‑－][A-Za-z]+)+(?![\w‐‑－-])")
 
 
 def normalize_compound(word: str) -> str:
