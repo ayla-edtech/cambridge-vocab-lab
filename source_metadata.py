@@ -70,7 +70,11 @@ def part_frequency(records, *, reader=None, lemmatize=False, lexicon=None, hyphe
             totals[group][word]+=1
             sources[group,word].add(path)
     rows=[]
-    for group, counts in sorted(totals.items()):
+    def natural(value):
+        # 纯数字 Test / Part 以数值排序，其他名称按文字排序。
+        return (0,int(value),value) if value.isdigit() else (1,value,value)
+    for group, counts in sorted(totals.items(),key=lambda item:(
+            item[0][0],item[0][1],natural(item[0][2]),natural(item[0][3]),item[0][4])):
         for word,count in sorted(counts.items(),key=lambda item:(-item[1],item[0])):
             rows.append({**dict(zip(FIELDS[1:],group)), "word":word,"frequency":count,
                          "source_count":len(sources[group,word])})

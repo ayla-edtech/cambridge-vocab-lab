@@ -5,6 +5,17 @@ from source_metadata import FIELDS, SourceMetadata
 
 
 class SourceMetadataTests(unittest.TestCase):
+    def test_numeric_part_order_is_natural(self):
+        from source_metadata import SourceMetadata,part_frequency
+        import tempfile
+        with tempfile.TemporaryDirectory() as root:
+            a,b=Path(root)/"a.txt",Path(root)/"b.txt"
+            for p in (a,b):
+                p.write_text("book",encoding="utf-8")
+            records={a:SourceMetadata(a,"A2","原创","1","10","reading"),b:SourceMetadata(b,"A2","原创","1","2","reading")}
+            self.assertEqual([r["part"] for r in part_frequency(records)],["2","10"])
+
+
     def test_metadata_error_uses_physical_csv_line(self):
         import tempfile
         from source_metadata import load_source_metadata
