@@ -284,3 +284,7 @@ python vocab_lab.py --source-metadata source_metadata_example.csv --source-repor
 python vocab_lab.py --source-metadata source_metadata_example.csv --part-frequency --lemmatize
 python vocab_lab.py --source-metadata source_metadata_example.csv --source-search visit
 ```
+
+## 词汇考试级别标注
+
+教师可使用[词汇级别模板](level_annotations_example.csv)记录单词的 A2、B1 或 B2 教学级别，并注明义项及信息来源。模板仅作原创演示，不是剑桥官方考试词表。
