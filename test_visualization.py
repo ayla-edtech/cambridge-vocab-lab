@@ -3,6 +3,11 @@ from visualization import frequency_chart,bar_chart
 
 
 class VisualizationTests(unittest.TestCase):
+    def test_zero_token_level_chart_is_empty_instead_of_error(self):
+        from visualization import coverage_chart
+        self.assertIn("没有语料数据",coverage_chart([{"word":"book","frequency":0}],[]))
+
+
     def test_word_form_chart_rejects_duplicate_spelling(self):
         from visualization import word_form_chart
         with self.assertRaisesRegex(ValueError,"多次"):

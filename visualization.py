@@ -81,7 +81,7 @@ def coverage_chart(rows,annotations):
     """按教师标注绘制不同级别覆盖，而非官方考试等级认定。"""
     from level_annotations import level_coverage
     coverage=level_coverage(rows,annotations)
-    if not rows:
+    if not rows or not coverage[0]["corpus_tokens"]:
         return "<p>级别覆盖：没有语料数据。</p>"
     labels={"A2":"A2","B1":"B1","B2":"B2","UNMARKED":"未标注"}
     values=[(labels[r["level"]],r["token_coverage_percent"]) for r in coverage]
