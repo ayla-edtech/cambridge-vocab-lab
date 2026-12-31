@@ -262,3 +262,7 @@ python vocab_lab.py --reading examples/reading.txt --grammar-review -o grammar_r
 python vocab_lab.py --reading examples/reading.txt --listening examples/listening.txt --relative-frequency
 python vocab_lab.py --reading examples/reading.txt --listening examples/listening.txt --document-totals
 ```
+
+## 试卷来源定位
+
+教师可以用[来源表模板](source_metadata_example.csv)填写每份材料的考试级别、试卷名称、测试编号、题型部分及技能。模板使用原创课堂示例，并不代表官方真题。
