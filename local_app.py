@@ -2,13 +2,14 @@
 from __future__ import annotations
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from html import escape
 
 PAGE_START="""<!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>英语词汇分析</title><style>
 body{font:16px system-ui,sans-serif;background:#f3f6f9;color:#243348;max-width:940px;margin:auto;padding:20px}
 main{background:#fff;padding:24px;border-radius:14px}label{display:block;font-weight:600;margin:10px 0}textarea{width:100%;box-sizing:border-box}
-button{background:#28668d;color:white;border:0;padding:10px 16px;border-radius:6px}p{line-height:1.6}
+button{background:#28668d;color:white;border:0;padding:10px 16px;border-radius:6px;margin:4px}p{line-height:1.6}table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #ddd;padding:8px;text-align:left}th{background:#edf3f6} .error{color:#9b3434}
 </style><main><h1>英语词汇分析</h1>"""
 
 
@@ -26,7 +27,7 @@ FORM = """<p>可直接粘贴文本，或选择本地 UTF-8 文本文件将内容
 <label for="query">搜索原词（选填，填写后查看原文语境）</label>
 <input id="query" name="query" type="text">
 <label><input type="checkbox" name="confirmed" value="yes"> 排除歧义词形</label>
-<button type="submit">分析文本</button></form>
+<button type="submit">分析文本</button><button type="submit" name="format" value="csv">导出 CSV</button></form>
 <script>
 document.querySelectorAll("input[type=file]").forEach(input=>input.addEventListener("change", async ()=>{
 const file=input.files[0]; if(file) document.getElementById(input.dataset.target).value=(await file.text()).replace(/^\uFEFF/, "");
@@ -34,8 +35,55 @@ const file=input.files[0]; if(file) document.getElementById(input.dataset.target
 </script>"""
 
 
-def render_page(result=""):
-    return PAGE_START+FORM+result+"</main></html>"
+def render_page(result="",params=None):
+    form=FORM
+    if params:
+        for name in ("reading","listening"):
+            form=form.replace(f'name="{name}" rows="7"></textarea>',
+                              f'name="{name}" rows="7">{escape(params.get(name,""))}</textarea>')
+        form=form.replace('name="query" type="text">',f'name="query" type="text" value="{escape(params.get("query",""),quote=True)}">')
+        for name in ("lemmatize","merge","clean","confirmed"):
+            if params.get(name)=="yes":
+                form=form.replace(f'name="{name}" value="yes">',f'name="{name}" value="yes" checked>')
+    return PAGE_START+form+result+"</main></html>"
+
+
+FREQUENCY_COLUMNS={"word":"词形","frequency":"次数","reading_frequency":"阅读","listening_frequency":"听力",
+                   "source_count":"来源数","sources":"来源","word_forms":"实际变形"}
+CONTEXT_COLUMNS={"lemma":"原词","word_form":"实际词形","match_status":"匹配状态","skill":"技能",
+                 "source":"来源","line":"行号","highlighted_sentence":"原文语境"}
+
+
+def render_table(rows,context=False):
+    columns=CONTEXT_COLUMNS if context else FREQUENCY_COLUMNS
+    if not rows:
+        return "<p>没有找到符合条件的结果。</p>"
+    parts=["<table><thead><tr>"]
+    parts.extend(f"<th>{escape(label)}</th>" for label in columns.values())
+    parts.append("</tr></thead><tbody>")
+    for row in rows[:500]:
+        parts.append("<tr>")
+        parts.extend(f"<td>{escape(str(row.get(field,'')))}</td>" for field in columns)
+        parts.append("</tr>")
+    parts.append("</tbody></table>")
+    if len(rows)>500:
+        parts.append("<p>界面显示前 500 行，导出 CSV 可查看全部结果。</p>")
+    return "".join(parts)
+
+
+def csv_bytes(rows,context=False):
+    import csv,io
+    columns=CONTEXT_COLUMNS if context else FREQUENCY_COLUMNS
+    out=io.StringIO(newline="")
+    writer=csv.DictWriter(out,fieldnames=list(columns),extrasaction="ignore")
+    writer.writeheader()
+    for row in rows:
+        # 防止表格软件误把输入文本当成公式。
+        safe={key:("'"+value if isinstance(value,str) and value.startswith(("=","+","-","@")) else value)
+              for key,value in row.items()}
+        writer.writerow(safe)
+    return out.getvalue().encode("utf-8-sig")
+
 
 
 def parse_request(body):
@@ -92,13 +140,24 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("输入格式不正确。")
             params=parse_request(self.rfile.read(length))
             rows=analyze_form(params)
-            if params.get("query","").strip():
+            context=bool(params.get("query","").strip())
+            if params.get("format")=="csv":
+                data=csv_bytes(rows,context)
+                self.send_response(200)
+                self.send_header("Content-Type","text/csv; charset=utf-8")
+                self.send_header("Content-Disposition",'attachment; filename="vocab_report.csv"')
+                self.send_header("Cache-Control","no-store")
+                self.send_header("Content-Length",str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
+            if context:
                 result=f"<p>已找到 {len(rows)} 处匹配的实际语境。</p>"
             else:
                 result=f"<p>已分析 {sum(row['frequency'] for row in rows)} 个实际词形，{len(rows)} 个不同词。</p>"
-            self.send_html(render_page(result))
-        except (ValueError,UnicodeError):
-            self.send_html(render_page("<p>无法读取文本，请检查输入。</p>"),400)
+            self.send_html(render_page(result+render_table(rows,context),params))
+        except (ValueError,UnicodeError) as error:
+            self.send_html(render_page(f'<p class="error">无法分析：{escape(str(error))}</p>',locals().get("params")),400)
 
     def do_GET(self):
         if self.path!="/":

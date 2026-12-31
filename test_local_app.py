@@ -52,3 +52,29 @@ class LocalAppTests(unittest.TestCase):
                            "query":"see","confirmed":"yes"})
         self.assertEqual([r["word_form"] for r in rows],["see","sees"])
         self.assertTrue(all("highlighted_sentence" in r for r in rows))
+
+    def test_result_table_csv_and_input_errors(self):
+        from urllib.request import Request
+        from urllib.parse import urlencode
+        from urllib.error import HTTPError
+        from local_app import render_table
+        self.assertIn("&lt;script&gt;",render_table([{"word":"<script>"}]))
+        with make_server(0) as server:
+            thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+            try:
+                url=f"http://127.0.0.1:{server.server_port}/analyze"
+                params={"reading":"A book. A park.","listening":""}
+                with urlopen(Request(url,data=urlencode(params).encode()),timeout=5) as response:
+                    html=response.read().decode("utf-8")
+                    self.assertIn("<table>",html)
+                    self.assertIn("<td>book</td>",html)
+                    self.assertIn("A book. A park.</textarea>",html)
+                with urlopen(Request(url,data=urlencode({**params,"format":"csv"}).encode()),timeout=5) as response:
+                    self.assertIn("attachment",response.headers["Content-Disposition"])
+                    self.assertIn("book",response.read().decode("utf-8-sig"))
+                with self.assertRaises(HTTPError) as err:
+                    urlopen(Request(url,data=urlencode({"reading":"","listening":""}).encode()),timeout=5)
+                self.assertEqual(err.exception.code,400)
+                self.assertIn("请提供阅读或听力文本",err.exception.read().decode("utf-8"))
+            finally:
+                server.shutdown();thread.join()
