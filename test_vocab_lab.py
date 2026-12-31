@@ -114,6 +114,15 @@ class VocabularyTests(unittest.TestCase):
             self.assertEqual(normalize(form), base)
         self.assertEqual(normalize("training"), "training")
 
+    def test_extended_irregular_verbs(self):
+        for form, base in {"broke": "break", "broken": "break", "blew": "blow",
+                           "blown": "blow", "fed": "feed", "held": "hold", "stole": "steal",
+                           "stolen": "steal", "spelt": "spell", "woke": "wake",
+                           "woken": "wake", "lain": "lie", "laid": "lay"}.items():
+            self.assertEqual(normalize(form), base)
+        self.assertEqual(normalize("lay"), "lay")
+        self.assertEqual(normalize("shot"), "shot")
+
     def test_ambiguous_and_unknown_forms_stay_intact(self):
         for word in ("saw", "left", "news", "physics", "lives", "flourishing", "series", "reading"):
             self.assertEqual(normalize(word), word)

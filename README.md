@@ -82,6 +82,10 @@ Frequency is not an official CEFR level, exam requirement, or teaching-priority 
 - 已补充 PET（B1）课堂常用规则动词，并收录部分常见英美拼写差异。
 - 词库是教学参考，并非官方考试词表；可能有多种意义的词形仍需结合语境判断。
 
+## 不规则动词
+
+已补充三态常见的动词，例如 break、broke、broken，覆盖第三人称单数和现在分词。像 lay 这样可能对应多个原词的形式会保留，便于教师复核。
+
 ## Next steps
 
 - Expand word-form grouping and add optional stop-word filters
