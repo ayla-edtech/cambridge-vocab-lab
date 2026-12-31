@@ -10,3 +10,10 @@ class LearningTargetTests(unittest.TestCase):
         self.assertEqual(parse_targets("production"),("production",))
         with self.assertRaises(ValueError):
             parse_targets("unknown")
+
+    def test_base_word_targets(self):
+        from learning_targets import load_targets,target_for_word
+        rows=load_targets("learning_targets_example.csv")
+        self.assertEqual(target_for_word("MUSEUM",rows),("listening","recognition"))
+        self.assertEqual(target_for_word("explore",rows),("recognition",))
+        self.assertEqual(target_for_word("unknown",rows),())
