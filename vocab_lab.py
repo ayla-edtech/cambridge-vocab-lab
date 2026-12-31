@@ -4,6 +4,8 @@ from __future__ import annotations
 import argparse
 import csv
 import re
+import sys
+import tempfile
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -21,6 +23,7 @@ from pos_annotations import load_pos_annotations, annotate_pos, context_pos_revi
 from learning_targets import load_targets, practice_list
 from frequency_filters import filter_rows, DEFAULTS, load_filter_config, save_filter_config, validate_filter_config
 from bilingual_review import load_bilingual_entries, bilingual_rows, self_test
+from paste_input import materialize_text, read_pasted_text
 
 WORD = re.compile(r"[A-Za-z]+(?:['’][A-Za-z]+)*")
 
@@ -176,6 +179,7 @@ def write_csv(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sources", nargs="*", type=Path, help="Unclassified UTF-8 text files (legacy mode)")
+    parser.add_argument("--paste",action="store_true",help="直接粘贴一份未分类文本，结束时关闭标准输入")
     parser.add_argument("--reading", nargs="+", action="extend", type=Path, default=[], help="Reading text files")
     parser.add_argument("--listening", nargs="+", action="extend", type=Path, default=[], help="Listening transcript files")
     parser.add_argument("--custom-families", type=Path, help="教师自定义词族表")
@@ -239,6 +243,15 @@ def main() -> None:
     mode.add_argument("--export-custom-families", action="store_true", help="导出标准化自定义词族表")
     parser.add_argument("-o", "--output", type=Path, help="CSV output (default: frequency.csv or word_search.csv)")
     args = parser.parse_args()
+    paste_directory=None
+    if args.paste:
+        if args.sources or args.reading or args.listening or args.source_metadata:
+            parser.error("直接粘贴模式不能与文件输入或来源表同时使用。")
+        try:
+            paste_directory=tempfile.TemporaryDirectory(prefix="vocab_lab_")
+            args.sources=[materialize_text(paste_directory.name,"pasted.txt",read_pasted_text(sys.stdin))]
+        except (OSError,ValueError) as error:
+            parser.error(str(error))
     filter_keys=("min_frequency","min_reading","min_listening","min_sources","top")
     threshold_active=bool(args.filter_config or args.save_filter or any(getattr(args,k) is not None for k in filter_keys))
     try:

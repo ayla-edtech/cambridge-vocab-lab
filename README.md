@@ -415,3 +415,11 @@ python student_progress.py review S-001 frequency.csv
 python vocab_lab.py --reading examples/reading.txt --bilingual-list bilingual_review_example.csv --bilingual-review
 python vocab_lab.py --reading examples/reading.txt --bilingual-list bilingual_review_example.csv --bilingual-test en-zh --answer-output answers.csv
 ```
+
+## 直接粘贴文本
+
+不用提前新建文本文件。运行下方命令后，可以直接粘贴一段英文内容，完成输入后结束标准输入（Windows 通常为 Ctrl+Z 后按回车）。
+
+```sh
+python vocab_lab.py --paste -o frequency.csv
+```
