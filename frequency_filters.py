@@ -21,7 +21,7 @@ def filter_rows(rows, *, min_frequency=0, min_reading=0, min_listening=0, min_so
     nonnegative(min_reading,"阅读最低词频")
     nonnegative(min_listening,"听力最低词频")
     nonnegative(min_sources,"最低来源文件数")
-    filtered=[dict(row) for row in rows if count_value(row,"frequency")>=min_frequency and row.get("source_count",0)>=min_sources and
+    filtered=[dict(row) for row in rows if count_value(row,"frequency")>=min_frequency and count_value(row,"source_count")>=min_sources and
             count_value(row,"reading_frequency")>=min_reading and count_value(row,"listening_frequency")>=min_listening]
     if top is not None:
         nonnegative(top,"保留词数")

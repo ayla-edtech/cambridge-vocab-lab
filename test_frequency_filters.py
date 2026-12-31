@@ -3,6 +3,12 @@ from frequency_filters import filter_rows
 
 
 class FrequencyFilterTests(unittest.TestCase):
+    def test_source_filter_accepts_csv_count_field(self):
+        rows=[{"word":"book","frequency":"8","source_count":"3"}]
+        self.assertEqual(filter_rows(rows,min_sources=3),rows)
+        self.assertEqual(filter_rows(rows,min_sources=4),[])
+
+
     def test_skill_threshold_accepts_csv_count_fields(self):
         rows=[{"word":"book","frequency":"4","reading_frequency":"3","listening_frequency":"1"}]
         self.assertEqual(filter_rows(rows,min_reading=2,min_listening=1),rows)
