@@ -56,6 +56,7 @@ SUBJECT_AUXILIARY = {
 
 # 同一个拼写可能有不同语法含义，必须保留候选而非推断。
 AMBIGUOUS_CONTRACTIONS = {
+    "ain't": ("am not", "is not", "are not", "has not", "have not"),
     **{f"{subject}'s": (f"{subject} is", f"{subject} has")
        for subject in ("he", "she", "it", "that", "there", "who", "what", "where", "when", "how")},
     **{f"{subject}'d": (f"{subject} would", f"{subject} had")

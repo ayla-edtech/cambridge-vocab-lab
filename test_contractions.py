@@ -3,6 +3,13 @@ from contractions import expansion_candidates
 
 
 class ContractionTests(unittest.TestCase):
+    def test_informal_aint_does_not_guess_expansion(self):
+        from contractions import contraction_status
+        self.assertEqual(contraction_status("ain’t"),"ambiguous")
+        self.assertIn("am not",expansion_candidates("ain’t"))
+        self.assertIn("have not",expansion_candidates("ain’t"))
+
+
     def test_common_negatives(self):
         for word, expansion in {"isn’t": "is not", "DON'T": "do not", "won't": "will not",
                                 "can't": "cannot", "haven't": "have not", "oughtn't": "ought not", "daren't": "dare not"}.items():
