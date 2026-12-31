@@ -52,8 +52,27 @@ def load_families(path) -> list[Family]:
 class CustomLexicon:
     """仅影响本次分析的教师词库，不改写内置词库。"""
 
-    def __init__(self, families: list[Family]):
+    def __init__(self, families: list[Family], *, allow_overrides: bool = False):
+        from lemma import AMBIGUOUS, FAMILY_MAP, REGULAR_FAMILIES, IRREGULAR_FAMILIES
         self.families = tuple(families)
+        owners: dict[str, str] = {}
+        bases = {family.lemma for family in families}
+        self.conflicts: list[str] = []
+        for family in families:
+            for form in family.forms:
+                if form in bases or (form in owners and owners[form] != family.lemma):
+                    raise ValueError(f"自定义词族之间有冲突：{form}")
+                owners[form] = family.lemma
+                builtin = FAMILY_MAP.get(form)
+                if (builtin and builtin != family.lemma) or form in AMBIGUOUS or (
+                    form != family.lemma and (form in REGULAR_FAMILIES or form in IRREGULAR_FAMILIES)
+                ):
+                    self.conflicts.append(f"{form} → {family.lemma}（内置：{builtin or '原词或歧义词形'}）")
+        for base in bases:
+            if base in FAMILY_MAP and FAMILY_MAP[base] != base:
+                self.conflicts.append(f"{base}（内置原词：{FAMILY_MAP[base]}）")
+        if self.conflicts and not allow_overrides:
+            raise ValueError("请先复核自定义词族冲突：" + "；".join(self.conflicts))
         self.mapping = {form: family.lemma for family in families for form in family.forms}
         self.bases = {family.lemma for family in families}
 

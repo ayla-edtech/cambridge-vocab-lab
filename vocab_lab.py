@@ -146,6 +146,7 @@ def main() -> None:
     parser.add_argument("--reading", nargs="+", action="extend", type=Path, default=[], help="Reading text files")
     parser.add_argument("--listening", nargs="+", action="extend", type=Path, default=[], help="Listening transcript files")
     parser.add_argument("--custom-families", type=Path, help="教师自定义词族表")
+    parser.add_argument("--allow-custom-overrides", action="store_true", help="确认使用教师词族覆盖内置冲突词形")
     parser.add_argument("--lemmatize", action="store_true", help="Merge known inflected word forms into base forms")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--search", metavar="WORD", help="Find observed spellings of one known word family")
@@ -159,7 +160,9 @@ def main() -> None:
     if output.resolve() in {path.resolve() for path in all_paths + ([args.custom_families] if args.custom_families else [])}:
         parser.error("The output must not overwrite an input.")
     try:
-        lexicon = CustomLexicon(load_families(args.custom_families)) if args.custom_families else None
+        lexicon = CustomLexicon(load_families(args.custom_families), allow_overrides=args.allow_custom_overrides) if args.custom_families else None
+        if lexicon and lexicon.conflicts:
+            print("已确认覆盖：" + "；".join(lexicon.conflicts))
         if args.search is not None:
             base, rows = search_forms(args.search, args.sources, reading=args.reading, listening=args.listening, lexicon=lexicon)
             write_csv(rows, output, fieldnames=SEARCH_FIELDS)

@@ -117,3 +117,5 @@ python vocab_lab.py --reading examples/reading.txt --coverage -o coverage.csv
 ```sh
 python vocab_lab.py --reading examples/reading.txt --lemmatize --custom-families custom_families_example.csv
 ```
+
+如果自定义词形与内置词库冲突，程序会提示复核。教师确认要覆盖内置词形时，才添加 `--allow-custom-overrides`；自定义表内部的冲突必须先修改。

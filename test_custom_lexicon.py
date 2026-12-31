@@ -47,3 +47,14 @@ class CustomLexiconTests(unittest.TestCase):
             self.assertEqual(search_forms("knitted", [p], lexicon=lexicon)[0], "knit")
             self.assertEqual(coverage_report([p], lexicon=lexicon), [])
             self.assertIn("knitted", {r["word"] for r in analyze([p], lemmatize=True)})
+
+    def test_conflict_diagnostics_and_explicit_override(self):
+        from custom_lexicon import CustomLexicon
+        with self.assertRaisesRegex(ValueError, "自定义词族之间有冲突"):
+            CustomLexicon([Family("mend", ("mended",)), Family("repair", ("mended",))])
+        with self.assertRaisesRegex(ValueError, "复核"):
+            CustomLexicon([Family("sight", ("saw",))])
+        confirmed = CustomLexicon([Family("sight", ("saw",))], allow_overrides=True)
+        self.assertEqual(confirmed.normalize("saw"), "sight")
+        self.assertNotIn("saw", confirmed.known_forms("see"))
+        self.assertTrue(confirmed.conflicts)
