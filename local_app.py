@@ -117,7 +117,8 @@ def analyze_form(params):
         reader=FilteredCorpus(remove_layout=True).read if params.get("clean")=="yes" else None
         if params.get("query","").strip():
             return search_context(params["query"],**groups,reader=reader,
-                                  include_ambiguous=params.get("confirmed")!="yes")
+                                  include_ambiguous=params.get("confirmed")!="yes",
+                                  hyphen_mode="merge" if params.get("merge")=="yes" else "split")
         return analyze(**groups,reader=reader,lemmatize=params.get("lemmatize")=="yes",
                        hyphen_mode="merge" if params.get("merge")=="yes" else "split")
 

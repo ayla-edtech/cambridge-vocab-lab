@@ -5,6 +5,14 @@ from local_app import make_server
 
 
 class LocalAppTests(unittest.TestCase):
+    def test_form_merge_context_finds_complete_compound(self):
+        from local_app import analyze_form
+        rows=analyze_form({"reading":"A part‑time job. Take part.","query":"part-time","merge":"yes"})
+        self.assertEqual([r["highlighted_sentence"] for r in rows],["A 【part‑time】 job."])
+        rows=analyze_form({"reading":"A part‑time job. Take part.","query":"part","merge":"yes"})
+        self.assertEqual([r["highlighted_sentence"] for r in rows],["Take 【part】."])
+
+
     def test_file_picker_has_utf8_validation_and_visible_error(self):
         from local_app import render_page
         page=render_page()

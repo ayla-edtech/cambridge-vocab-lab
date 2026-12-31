@@ -545,7 +545,7 @@ def run_cli(resources) -> None:
         if args.context is not None:
             rows = search_context(args.context, args.sources, reading=args.reading, listening=args.listening,
                                   reader=reader, lexicon=lexicon, skills=args.context_skill,
-                                  include_ambiguous=not args.context_confirmed_only)
+                                  include_ambiguous=not args.context_confirmed_only,hyphen_mode=args.hyphen_mode)
             write_csv(rows, output, fieldnames=["lemma", "word_form", "match_status", "skill", "source",
                                                 "sentence_index", "line", "sentence", "start", "end",
                                                 "sentence_start", "highlighted_sentence"])

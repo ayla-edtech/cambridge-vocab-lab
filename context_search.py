@@ -70,14 +70,20 @@ def source_labels(paths):
 
 
 def search_context(query, paths=None, *, reading=None, listening=None, lexicon=None,
-                   skills=None, include_ambiguous=True, reader=None):
+                   skills=None, include_ambiguous=True, reader=None, hyphen_mode="split"):
     """查询原词在原文中每个实际出现的位置及对应句子。"""
     from vocab_lab import WORD, input_groups
     from lemma import normalize, known_forms, coverage_status
 
+    from hyphenated import find_compounds,normalize_compound
+    if hyphen_mode not in {"split","merge"}:
+        raise ValueError("连字符统计方式无效。")
     query = query.strip().lower().replace("’", "'")
     if not WORD.fullmatch(query):
-        raise ValueError("请输入一个英文原词。")
+        matches=find_compounds(query) if hyphen_mode=="merge" else []
+        if len(matches)!=1 or matches[0].original!=query:
+            raise ValueError("请输入一个英文原词。")
+        query=matches[0].normalized
     norm = lexicon.normalize if lexicon else normalize
     forms_for = lexicon.known_forms if lexicon else known_forms
     base = norm(query)
@@ -95,8 +101,12 @@ def search_context(query, paths=None, *, reading=None, listening=None, lexicon=N
         for path in sorted(paths):
             content = reader(path) if reader else read_original(path)
             for sentence in split_sentences(content):
-                for match in WORD.finditer(sentence.text):
-                    form = match.group().lower().replace("’", "'")
+                compounds=find_compounds(sentence.text) if hyphen_mode=="merge" else []
+                spans=[(item.normalized,item.start,item.end) for item in compounds]
+                spans.extend((normalize_compound(match.group()),match.start(),match.end())
+                             for match in WORD.finditer(sentence.text)
+                             if not any(item.start<=match.start()<item.end for item in compounds))
+                for form,start,end in sorted(spans,key=lambda item:item[1]):
                     if form in candidates:
                         status = "ambiguous" if coverage(form) == "ambiguous" else "base" if form == base else "known" if norm(form) == base else "ambiguous"
                         if status == "ambiguous" and not include_ambiguous:
@@ -110,8 +120,8 @@ def search_context(query, paths=None, *, reading=None, listening=None, lexicon=N
                             "sentence_index": sentence.index,
                             "line": sentence.line,
                             "sentence": sentence.text,
-                            "start": sentence.start + match.start(),
-                            "end": sentence.start + match.end(),
+                            "start": sentence.start + start,
+                            "end": sentence.start + end,
                             "sentence_start": sentence.start,
                         })
     for row in rows:
@@ -126,6 +136,7 @@ def highlight_context(row: dict, opening: str = "【", closing: str = "】") -> 
     end = row["end"] - row["sentence_start"]
     if not 0 <= start < end <= len(sentence):
         raise ValueError("词形的原文位置无效。")
-    if "word_form" in row and sentence[start:end].lower().replace("’", "'") != row["word_form"]:
+    from hyphenated import normalize_compound
+    if "word_form" in row and normalize_compound(sentence[start:end]) != row["word_form"]:
         raise ValueError("高亮位置与词形不匹配。")
     return sentence[:start] + opening + sentence[start:end] + closing + sentence[end:]
