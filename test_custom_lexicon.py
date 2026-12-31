@@ -5,6 +5,13 @@ from custom_lexicon import Family, FIELDS
 
 
 class CustomLexiconTests(unittest.TestCase):
+    def test_overridden_base_not_returned_by_old_family(self):
+        from custom_lexicon import CustomLexicon
+        lexicon=CustomLexicon([Family("saw", ("saws", "sawed"))],allow_overrides=True)
+        self.assertNotIn("saw", lexicon.known_forms("see"))
+        self.assertIn("saw", lexicon.known_forms("saw"))
+
+
     def test_error_uses_physical_line_after_blank_and_multiline(self):
         import tempfile
         from custom_lexicon import load_families

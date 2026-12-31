@@ -88,7 +88,8 @@ class CustomLexicon:
         candidates = known_forms(base)
         candidates.update(form for form, target in self.mapping.items() if target == base)
         return {form for form in candidates
-                if form not in self.mapping or self.mapping[form] == base or form == base}
+                if (form not in self.bases or form == base)
+                and (form not in self.mapping or self.mapping[form] == base or form == base)}
 
     def coverage_status(self, word: str) -> str:
         from lemma import coverage_status
