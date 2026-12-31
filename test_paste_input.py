@@ -7,6 +7,14 @@ from pathlib import Path
 
 
 class PasteInputTests(unittest.TestCase):
+    def test_paste_rejects_c1_control_characters(self):
+        from paste_input import materialize_text
+        import tempfile
+        with tempfile.TemporaryDirectory() as root:
+            with self.assertRaisesRegex(ValueError,"控制字符"):
+                materialize_text(root,"sample.txt","Hello\x7fworld")
+
+
     def test_named_material_rejects_windows_reserved_filename(self):
         from paste_input import parse_named_text
         for name in ("CON","nul","COM1","LPT9"):

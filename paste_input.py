@@ -11,7 +11,7 @@ def materialize_text(directory, name, text):
         raise ValueError("粘贴文本名称应为简单的 .txt 文件名。")
     if not text.strip() or not re.search(r"[A-Za-z]",text):
         raise ValueError(f"{name} 没有可统计的英文内容，请检查是否漏粘贴。")
-    if any(ord(char)<32 and char not in "\n\r\t" for char in text):
+    if any((ord(char)<32 and char not in "\n\r\t") or 127<=ord(char)<=159 for char in text):
         raise ValueError(f"{name} 含异常控制字符。")
     # 重复文本不会自动算作两份独立语料。
     normalized=" ".join(text.split()).casefold()
