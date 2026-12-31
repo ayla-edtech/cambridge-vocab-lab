@@ -18,6 +18,9 @@ jobs:
   unittest:
     name: Python ${{ matrix.python-version }} 单元测试
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONUTF8: "1"
     strategy:
       fail-fast: false
       matrix:
