@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from vocab_lab import analyze, tokenize, write_csv
+from vocab_lab import analyze, search_forms, tokenize, write_csv
 from lemma import normalize
 
 
@@ -132,6 +132,64 @@ class VocabularyTests(unittest.TestCase):
                 rows = {row["word"]: row for row in csv.DictReader(file)}
             self.assertEqual(rows["walk"]["frequency"], "4")
             self.assertEqual(rows["go"]["word_forms"], "gone:1;went:1")
+
+    def test_search_shows_only_observed_family_forms_with_skill_counts(self):
+        with tempfile.TemporaryDirectory() as root:
+            r = Path(root) / "reading.txt"
+            l = Path(root) / "listening.txt"
+            r.write_text("Walk walked walked. A sidewalk.", encoding="utf-8")
+            l.write_text("Walking walked. A walker.", encoding="utf-8")
+            base, rows = search_forms("WALK", reading=[r], listening=[l])
+            by_form = {row["word_form"]: row for row in rows}
+            self.assertEqual(base, "walk")
+            self.assertEqual(set(by_form), {"walk", "walked", "walking"})
+            self.assertEqual(by_form["walked"], {
+                "lemma": "walk", "word_form": "walked", "match_status": "known", "frequency": 3,
+                "reading_frequency": 2, "listening_frequency": 1,
+                "source_count": 2, "sources": "listening.txt;reading.txt",
+            })
+            self.assertEqual(search_forms("walked", reading=[r], listening=[l]), (base, rows))
+
+    def test_search_handles_irregular_absent_base(self):
+        with tempfile.TemporaryDirectory() as root:
+            p = Path(root) / "text.txt"
+            p.write_text("Went gone gone. A goal.", encoding="utf-8")
+            base, rows = search_forms("go", [p])
+            self.assertEqual(base, "go")
+            self.assertEqual([row["word_form"] for row in rows], ["gone", "went"])
+            self.assertEqual(sum(row["frequency"] for row in rows), 3)
+
+    def test_search_flags_ambiguous_candidates_and_preserves_unknown_words(self):
+        with tempfile.TemporaryDirectory() as root:
+            p = Path(root) / "text.txt"
+            p.write_text("saw sees news artist artists", encoding="utf-8")
+            self.assertEqual([r["word_form"] for r in search_forms("artist", [p])[1]], ["artist"])
+            see_rows = {row["word_form"]: row["match_status"] for row in search_forms("see", [p])[1]}
+            self.assertEqual(see_rows, {"saw": "ambiguous", "sees": "known"})
+            self.assertEqual([r["word_form"] for r in search_forms("saw", [p])[1]], ["saw"])
+            self.assertEqual(search_forms("museum", [p]), ("museum", []))
+            with self.assertRaisesRegex(ValueError, "single English word"):
+                search_forms("go home", [p])
+
+    def test_search_cli_outputs_csv_and_handles_no_matches(self):
+        with tempfile.TemporaryDirectory() as root:
+            root = Path(root)
+            p = root / "reading.txt"
+            p.write_text("Walk walked walks.", encoding="utf-8")
+            program = Path(__file__).with_name("vocab_lab.py")
+            done = subprocess.run([sys.executable, str(program), "--reading", str(p), "--search", "walk"],
+                                  check=True, capture_output=True, text=True, cwd=root)
+            self.assertIn("walk: 3 observed form(s), 3 total occurrence(s).", done.stdout)
+            with (root / "word_search.csv").open(encoding="utf-8-sig", newline="") as file:
+                rows = list(csv.DictReader(file))
+            self.assertEqual({row["word_form"] for row in rows}, {"walk", "walked", "walks"})
+            done = subprocess.run([sys.executable, str(program), "--reading", str(p), "--search", "school"],
+                                  check=True, capture_output=True, text=True, cwd=root)
+            self.assertIn("No matching forms", done.stdout)
+            with (root / "word_search.csv").open(encoding="utf-8-sig", newline="") as file:
+                reader = csv.DictReader(file)
+                self.assertIn("word_form", reader.fieldnames)
+                self.assertEqual(list(reader), [])
 
     def test_empty_text(self):
         self.assertEqual(tokenize("123!?"), [])

@@ -52,6 +52,24 @@ For illustration, input `walk walks walked walking went gone` produces two group
 
 Reading/listening counts are retained after grouping, and `word_forms` makes every merge auditable. The bundled lexicon in `lemma.py` covers common regular/irregular verbs and plural nouns, including spelling changes. Extend its families to support additional classroom vocabulary. Unknown words and a list of ambiguous forms (e.g. *saw*, *left*, *news*) are left unchanged. This deliberately conservative, dependency-free mode is not full contextual lemmatization; it has limited coverage and may still group different parts of speech. Review results where the distinction matters.
 
+## Search an original word
+
+Use `--search WORD` to see only a word family's spellings that actually occur in the selected text files, with a separate frequency for each spelling.
+
+```sh
+python vocab_lab.py --reading reading.txt --listening transcript.txt --search walk -o walk.csv
+```
+
+For example, if the reading text contains `walk walked walked` and the listening transcript contains `walking walked`, the query `walk` produces:
+
+| lemma | word_form | frequency | reading_frequency | listening_frequency |
+| --- | --- | ---: | ---: | ---: |
+| walk | walked | 3 | 2 | 1 |
+| walk | walk | 1 | 1 | 0 |
+| walk | walking | 1 | 0 | 1 |
+
+The unused form `walks` is not listed. Results also include the number and names of the files where each spelling appears. The terminal shows a summary and the CSV defaults to `word_search.csv`. Queries are case-insensitive; searching a known form such as `walked` resolves to the same base word. Search uses the conservative grouping lexicon automatically, so `--lemmatize` is not required. For each result, `match_status` is `base`, `known`, or `ambiguous`. Search includes explicitly listed ambiguous candidate forms: for example, searching `see` can display an observed `saw` as `ambiguous` without claiming it has that meaning in context. These candidates still remain separate in the full grouped frequency report. If the search query itself is ambiguous or unknown, it uses its exact spelling. A search with no matching forms produces an empty CSV with headers.
+
 ## Scope
 
 Frequency is not an official CEFR level, exam requirement, or teaching-priority label. The examples are original teaching samples, not Cambridge exam content. Only provide text that you have permission to process; do not publish copyrighted exam material or identifiable student records.

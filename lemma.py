@@ -117,6 +117,28 @@ IRREGULAR_FAMILIES = {
     "tell": "tells told telling",
     "understand": "understands understood understanding",
     "know": "knows knew known knowing",
+    "see": "sees saw seen seeing",
+    "find": "finds found finding",
+    "leave": "leaves left leaving",
+    "fall": "falls fell fallen falling",
+    "rise": "rises rose risen rising",
+    "choose": "chooses chose chosen choosing",
+    "think": "thinks thought thinking",
+    "drive": "drives drove driven driving",
+    "ride": "rides rode ridden riding",
+    "begin": "begins began begun beginning",
+    "forget": "forgets forgot forgotten forgetting",
+    "wear": "wears wore worn wearing",
+    "hear": "hears heard hearing",
+    "lose": "loses lost losing",
+    "win": "wins won winning",
+    "keep": "keeps kept keeping",
+    "pay": "pays paid paying",
+    "build": "builds built building",
+    "sell": "sells sold selling",
+    "grow": "grows grew grown growing",
+    "draw": "draws drew drawn drawing",
+    "sing": "sings sang sung singing",
     "child": "children",
     "man": "men",
     "woman": "women",
@@ -128,7 +150,7 @@ IRREGULAR_FAMILIES = {
 # A form may have several plausible lemmas without context. Keep such forms
 # separate rather than silently choosing a wrong meaning.
 AMBIGUOUS = {"saw", "left", "found", "fell", "rose", "better", "best",
-             "lives", "flies", "felt", "drunk", "meeting", "reading",
+             "lives", "flies", "felt", "drunk", "meeting", "reading", "leaves", "thought", "lost",
              "writing", "being", "making", "shopping", "living", "meaning",
              "building", "news", "physics", "series", "species"}
 
@@ -144,3 +166,11 @@ FAMILY_MAP = {
 def normalize(word: str) -> str:
     """Return a known base form, or preserve the original spelling."""
     return FAMILY_MAP.get(word, word)
+
+
+def known_forms(base: str) -> set[str]:
+    """Return candidate spellings; include flagged ambiguous forms for review."""
+    forms = {base}
+    for families in (REGULAR_FAMILIES, IRREGULAR_FAMILIES):
+        forms.update(families.get(base, "").split())
+    return forms

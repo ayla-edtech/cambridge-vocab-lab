@@ -7,7 +7,7 @@ import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from lemma import normalize
+from lemma import known_forms, normalize
 
 WORD = re.compile(r"[A-Za-z]+(?:['’][A-Za-z]+)*")
 
@@ -69,10 +69,53 @@ def analyze(
     ]
 
 
-def write_csv(rows: list[dict[str, str | int]], path: Path) -> None:
+def search_forms(
+    query: str,
+    paths: list[Path] | None = None,
+    *,
+    reading: list[Path] | None = None,
+    listening: list[Path] | None = None,
+) -> tuple[str, list[dict[str, str | int]]]:
+    """Find only the observed forms in a known word family."""
+    query = query.strip().replace("’", "'").lower()
+    if not WORD.fullmatch(query):
+        raise ValueError("Search for a single English word.")
+    base = normalize(query)
+    candidates = known_forms(base)
+    # Use ungrouped counts: each result represents exactly one observed spelling.
+    all_rows = analyze(paths, reading=reading, listening=listening)
+    matches = [
+        {
+            "lemma": base,
+            "word_form": row["word"],
+            "match_status": "base" if row["word"] == base else ("known" if normalize(str(row["word"])) == base else "ambiguous"),
+            "frequency": row["frequency"],
+            "reading_frequency": row["reading_frequency"],
+            "listening_frequency": row["listening_frequency"],
+            "source_count": row["source_count"],
+            "sources": row["sources"],
+        }
+        for row in all_rows
+        if row["word"] in candidates
+    ]
+    return base, matches
+
+
+SEARCH_FIELDS = [
+    "lemma", "word_form", "match_status", "frequency", "reading_frequency",
+    "listening_frequency", "source_count", "sources",
+]
+
+
+def write_csv(
+    rows: list[dict[str, str | int]],
+    path: Path,
+    *,
+    fieldnames: list[str] | None = None,
+) -> None:
     """Write an Excel-friendly UTF-8 CSV."""
     with path.open("w", encoding="utf-8-sig", newline="") as file:
-        writer = csv.DictWriter(file, fieldnames=["word", "frequency", "reading_frequency", "listening_frequency", "source_count", "sources", "word_forms"])
+        writer = csv.DictWriter(file, fieldnames=fieldnames or ["word", "frequency", "reading_frequency", "listening_frequency", "source_count", "sources", "word_forms"])
         writer.writeheader()
         writer.writerows(rows)
 
@@ -83,20 +126,35 @@ def main() -> None:
     parser.add_argument("--reading", nargs="+", action="extend", type=Path, default=[], help="Reading text files")
     parser.add_argument("--listening", nargs="+", action="extend", type=Path, default=[], help="Listening transcript files")
     parser.add_argument("--lemmatize", action="store_true", help="Merge known inflected word forms into base forms")
-    parser.add_argument("-o", "--output", type=Path, default=Path("frequency.csv"))
+    parser.add_argument("--search", metavar="WORD", help="Find observed spellings of one known word family")
+    parser.add_argument("-o", "--output", type=Path, help="CSV output (default: frequency.csv or word_search.csv)")
     args = parser.parse_args()
+    output = args.output or Path("word_search.csv" if args.search is not None else "frequency.csv")
     all_paths = args.sources + args.reading + args.listening
     if not all_paths:
         parser.error("Provide at least one text file.")
-    if args.output.resolve() in {path.resolve() for path in all_paths}:
+    if output.resolve() in {path.resolve() for path in all_paths}:
         parser.error("The output must not overwrite an input.")
     try:
+        if args.search is not None:
+            base, rows = search_forms(args.search, args.sources, reading=args.reading, listening=args.listening)
+            write_csv(rows, output, fieldnames=SEARCH_FIELDS)
+            total = sum(int(row["frequency"]) for row in rows)
+            print(f"{base}: {len(rows)} observed form(s), {total} total occurrence(s).")
+            if rows:
+                print("Word form\tStatus\tTotal\tReading\tListening\tSources")
+                for row in rows:
+                    print(f"{row['word_form']}\t{row['match_status']}\t{row['frequency']}\t{row['reading_frequency']}\t{row['listening_frequency']}\t{row['sources']}")
+            else:
+                print("No matching forms found in the selected texts.")
+            print(f"Saved: {output}")
+            return
         rows = analyze(args.sources, reading=args.reading, listening=args.listening, lemmatize=args.lemmatize)
-        write_csv(rows, args.output)
+        write_csv(rows, output)
     except (OSError, UnicodeError, ValueError) as error:
         parser.exit(1, f"{error}\n")
     label = "Unique grouped words" if args.lemmatize else "Unique word forms"
-    print(f"{label}: {len(rows)}. Saved: {args.output}")
+    print(f"{label}: {len(rows)}. Saved: {output}")
 
 
 if __name__ == "__main__":
