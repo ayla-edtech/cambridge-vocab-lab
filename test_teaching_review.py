@@ -8,6 +8,10 @@ from teaching_review import filter_frequency, parse_hidden_words
 
 
 class TeachingReviewTests(unittest.TestCase):
+    def test_chinese_separators_in_hidden_words(self):
+        self.assertEqual(parse_hidden_words("A，an；the、of"),{"a","an","the","of"})
+
+
     def test_hide_words_preserves_complete_rows(self):
         raw = [{"word":"a","frequency":3},{"word":"of","frequency":2},{"word":"book","frequency":1}]
         selected = filter_frequency(raw, parse_hidden_words(" A, OF ; a"))
