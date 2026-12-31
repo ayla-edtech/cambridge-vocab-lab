@@ -8,7 +8,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from lemma import coverage_status, known_forms, normalize
-from custom_lexicon import CustomLexicon, load_families
+from custom_lexicon import CustomLexicon, export_families, load_families
 
 WORD = re.compile(r"[A-Za-z]+(?:['’][A-Za-z]+)*")
 
@@ -151,18 +151,25 @@ def main() -> None:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--search", metavar="WORD", help="Find observed spellings of one known word family")
     mode.add_argument("--coverage", action="store_true", help="Report unlisted or ambiguous spellings")
+    mode.add_argument("--export-custom-families", action="store_true", help="导出标准化自定义词族表")
     parser.add_argument("-o", "--output", type=Path, help="CSV output (default: frequency.csv or word_search.csv)")
     args = parser.parse_args()
-    output = args.output or Path("word_search.csv" if args.search is not None else "coverage.csv" if args.coverage else "frequency.csv")
+    output = args.output or Path("custom_families.csv" if args.export_custom_families else "word_search.csv" if args.search is not None else "coverage.csv" if args.coverage else "frequency.csv")
     all_paths = args.sources + args.reading + args.listening
-    if not all_paths:
+    if not all_paths and not args.export_custom_families:
         parser.error("Provide at least one text file.")
+    if args.export_custom_families and not args.custom_families:
+        parser.error("导出前请使用 --custom-families 指定词族表。")
     if output.resolve() in {path.resolve() for path in all_paths + ([args.custom_families] if args.custom_families else [])}:
         parser.error("The output must not overwrite an input.")
     try:
         lexicon = CustomLexicon(load_families(args.custom_families), allow_overrides=args.allow_custom_overrides) if args.custom_families else None
         if lexicon and lexicon.conflicts:
             print("已确认覆盖：" + "；".join(lexicon.conflicts))
+        if args.export_custom_families:
+            export_families(list(lexicon.families), output)
+            print(f"已导出词族表：{output}")
+            return
         if args.search is not None:
             base, rows = search_forms(args.search, args.sources, reading=args.reading, listening=args.listening, lexicon=lexicon)
             write_csv(rows, output, fieldnames=SEARCH_FIELDS)

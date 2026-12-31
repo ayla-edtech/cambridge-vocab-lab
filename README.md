@@ -119,3 +119,11 @@ python vocab_lab.py --reading examples/reading.txt --lemmatize --custom-families
 ```
 
 如果自定义词形与内置词库冲突，程序会提示复核。教师确认要覆盖内置词形时，才添加 `--allow-custom-overrides`；自定义表内部的冲突必须先修改。
+
+### 导出词族表
+
+确认过的教师词库可以再次导出，便于分享与备份，导出的表格可直接重新导入。
+
+```sh
+python vocab_lab.py --custom-families custom_families_example.csv --export-custom-families -o my_families.csv
+```

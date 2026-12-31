@@ -58,3 +58,19 @@ class CustomLexiconTests(unittest.TestCase):
         self.assertEqual(confirmed.normalize("saw"), "sight")
         self.assertNotIn("saw", confirmed.known_forms("see"))
         self.assertTrue(confirmed.conflicts)
+
+    def test_export_and_reimport_via_cli(self):
+        import subprocess
+        import sys
+        import tempfile
+        from custom_lexicon import load_families
+        with tempfile.TemporaryDirectory() as root:
+            source = Path(root) / "source.csv"
+            target = Path(root) / "target.csv"
+            source.write_text("lemma,forms\n KNIT ,KNITS knitted knitted\ncamp,camping\n", encoding="utf-8")
+            cmd = [sys.executable, "vocab_lab.py", "--custom-families", str(source),
+                   "--export-custom-families", "-o", str(target)]
+            subprocess.run(cmd, check=True, capture_output=True)
+            self.assertEqual(load_families(target), sorted(load_families(source), key=lambda f: f.lemma))
+            failed = subprocess.run(cmd[:-1] + [str(source)], capture_output=True)
+            self.assertNotEqual(failed.returncode, 0)
