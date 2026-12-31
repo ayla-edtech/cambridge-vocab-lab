@@ -1,0 +1,14 @@
+import unittest
+from hyphenated import find_compounds
+
+
+class HyphenatedTests(unittest.TestCase):
+    def test_simple_compounds(self):
+        text = "A PART-time job. A well-known place. 1-2. Word - word. A--B."
+        found = find_compounds(text)
+        self.assertEqual([c.normalized for c in found], ["part-time", "well-known"])
+        self.assertEqual(found[0].parts, ("part", "time"))
+        self.assertEqual(text[found[0].start:found[0].end], "PART-time")
+
+    def test_no_partial_multi_hyphen_match(self):
+        self.assertEqual(find_compounds("state-of-the-art"), [])

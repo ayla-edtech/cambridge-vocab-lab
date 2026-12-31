@@ -168,3 +168,7 @@ python vocab_lab.py --reading examples/reading.txt --listening examples/listenin
 python vocab_lab.py --listening examples/listening.txt --contractions
 python vocab_lab.py --listening examples/listening.txt --contraction-context
 ```
+
+## 连字符复合词
+
+英语复合词有时用连字符连接，如 part-time 和 well-known。程序已经能够识别这种拼写，并保留原文位置供教师复核。
