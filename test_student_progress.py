@@ -5,6 +5,16 @@ from student_progress import ProgressStore
 
 
 class StudentProgressTests(unittest.TestCase):
+    def test_private_export_rejects_windows_path_separator(self):
+        import tempfile
+        from pathlib import Path
+        from student_progress import ProgressStore,export_private_review
+        with tempfile.TemporaryDirectory() as root:
+            store=ProgressStore(Path(root)/"progress.json")
+            with self.assertRaises(ValueError):
+                export_private_review([],store,"S-001",r"folder\review.csv")
+
+
     def test_inconsistent_history_is_rejected_on_reload(self):
         import tempfile,json
         from pathlib import Path

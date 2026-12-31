@@ -124,10 +124,10 @@ def individualized_review(rows,store,student_id,*,include_untracked=False):
 def export_private_review(rows, store, student_id, name="review.csv", *, include_untracked=False):
     """将匿名复习表写入学情文件所在私密目录，不能写出到其他目录。"""
     import csv
-    if Path(name).name != name or not name.endswith(".csv") or name in {".",".."}:
+    if Path(name).name != name or "\\" in name or not name.endswith(".csv") or name in {".",".."}:
         raise ValueError("请输入本地私密目录中的 CSV 文件名，不要填写路径。")
     path=store.path.parent/name
-    if path.exists() and path.is_symlink():
+    if path.is_symlink():
         raise ValueError("不能写入符号链接。")
     selected=individualized_review(rows,store,student_id,include_untracked=include_untracked)
     path.parent.mkdir(parents=True,exist_ok=True)
