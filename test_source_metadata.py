@@ -66,3 +66,22 @@ class SourceMetadataTests(unittest.TestCase):
                              [("A2","1","2","visited")])
             self.assertEqual(rows[0]["sentence"],"We visited a park.")
             self.assertEqual(len(source_word_context("visit",records,part="2")),2)
+
+    def test_source_reports_cli_and_overwrite_guard(self):
+        import subprocess,sys,tempfile
+        with tempfile.TemporaryDirectory() as root:
+            root=Path(root)
+            p,meta,out=root/"a.txt",root/"meta.csv",root/"out.csv"
+            p.write_text("We visited a museum.",encoding="utf-8")
+            meta.write_text("source,level,paper,test,part,skill\na.txt,A2,原创,1,2,reading\n",encoding="utf-8")
+            cmd=[sys.executable,"vocab_lab.py","--source-metadata",str(meta),"-o",str(out)]
+            for mode, field in [(["--source-report"],"token_count"),(["--part-frequency","--lemmatize"],"frequency"),
+                                (["--source-search","visit","--source-part","2"],"word_form")]:
+                subprocess.run(cmd+mode,check=True,capture_output=True)
+                with out.open(encoding="utf-8-sig",newline="") as f:
+                    rows=list(csv.DictReader(f))
+                self.assertTrue(rows)
+                self.assertEqual(rows[0]["part"],"2")
+                self.assertIn(field,rows[0])
+            self.assertEqual(rows[0]["word_form"],"visited")
+            self.assertNotEqual(subprocess.run(cmd[:-1]+[str(p),"--source-report"],capture_output=True).returncode,0)

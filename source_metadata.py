@@ -93,3 +93,15 @@ def source_word_context(query, records, *, reader=None, lexicon=None, level=None
             rows.append({**row,"level":record.level,"paper":record.paper,
                          "test":record.test,"part":record.part})
     return rows
+
+
+def source_report(records, *, reader=None, hyphen_mode="split"):
+    """每份材料的来源清单和总词数，方便教师核查数据覆盖范围。"""
+    from vocab_lab import tokenize
+    rows=[]
+    for path, record in sorted(records.items(),key=lambda item:str(item[0])):
+        text=reader(path) if reader else path.read_text(encoding="utf-8-sig")
+        rows.append({"source":path.name,"level":record.level,"paper":record.paper,
+                     "test":record.test,"part":record.part,"skill":record.skill,
+                     "token_count":len(tokenize(text,hyphen_mode=hyphen_mode))})
+    return rows

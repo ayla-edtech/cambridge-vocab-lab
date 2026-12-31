@@ -274,3 +274,13 @@ python vocab_lab.py --reading examples/reading.txt --listening examples/listenin
 同一单词在不同试卷、测试或题型中的出现次数会分别计算。教师可以据此找到某一题型中值得复习的词，而不是只看到全部试卷的总频次。
 
 同一个词可能跨试卷出现。来源搜索会同时保留实际变形词形、原句、考试级别及题型，并支持按指定的级别、试卷或题型查找。
+
+### 导出试卷来源报告
+
+来源清单、各题型词频和原词来源搜索可分别导出。实际语料由教师在来源表中指定，无需重复输入文件路径。
+
+```sh
+python vocab_lab.py --source-metadata source_metadata_example.csv --source-report
+python vocab_lab.py --source-metadata source_metadata_example.csv --part-frequency --lemmatize
+python vocab_lab.py --source-metadata source_metadata_example.csv --source-search visit
+```

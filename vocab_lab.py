@@ -15,6 +15,7 @@ from hyphenated import find_compounds, compound_frequency, compound_occurrences
 from text_filter import FilteredCorpus, parse_line_ranges
 from teaching_review import filter_frequency, parse_hidden_words, protected_frequency, grammar_review, GRAMMAR_FIELDS
 from relative_frequency import corpus_comparison, document_totals
+from source_metadata import load_source_metadata, part_frequency, source_word_context, source_report
 
 WORD = re.compile(r"[A-Za-z]+(?:['’][A-Za-z]+)*")
 
@@ -193,6 +194,14 @@ def main() -> None:
     mode.add_argument("--contraction-context", action="store_true", help="导出缩略形式出现的原文")
     parser.add_argument("--context-skill", choices=["reading", "listening", "unclassified"], action="append")
     parser.add_argument("--context-confirmed-only", action="store_true", help="排除需复核词形")
+    mode.add_argument("--part-frequency", action="store_true", help="分试卷和题型词频表")
+    mode.add_argument("--source-search", metavar="WORD", help="搜索原词的考试来源")
+    mode.add_argument("--source-report", action="store_true", help="导出来源元数据和文件词数")
+    parser.add_argument("--source-metadata", type=Path, help="教师提供的试卷来源表")
+    parser.add_argument("--source-level")
+    parser.add_argument("--source-paper")
+    parser.add_argument("--source-test")
+    parser.add_argument("--source-part")
     mode.add_argument("--relative-frequency", action="store_true", help="导出阅读听力相对词频对比")
     mode.add_argument("--document-totals", action="store_true", help="导出各文档总词数")
     mode.add_argument("--grammar-review", action="store_true", help="单独导出 a/an 与 of 原文复习摘录")
@@ -200,9 +209,14 @@ def main() -> None:
     mode.add_argument("--export-custom-families", action="store_true", help="导出标准化自定义词族表")
     parser.add_argument("-o", "--output", type=Path, help="CSV output (default: frequency.csv or word_search.csv)")
     args = parser.parse_args()
-    output = args.output or Path("relative_frequency.csv" if args.relative_frequency else "document_totals.csv" if args.document_totals else "grammar_review.csv" if args.grammar_review else "compounds.csv" if args.compounds else "compound_context.csv" if args.compound_context else "contractions.csv" if args.contractions else "contraction_context.csv" if args.contraction_context else "context.csv" if args.context is not None else "custom_families.csv" if args.export_custom_families else "word_search.csv" if args.search is not None else "coverage.csv" if args.coverage else "frequency.csv")
+    output = args.output or Path("part_frequency.csv" if args.part_frequency else "source_search.csv" if args.source_search is not None else "source_report.csv" if args.source_report else "relative_frequency.csv" if args.relative_frequency else "document_totals.csv" if args.document_totals else "grammar_review.csv" if args.grammar_review else "compounds.csv" if args.compounds else "compound_context.csv" if args.compound_context else "contractions.csv" if args.contractions else "contraction_context.csv" if args.contraction_context else "context.csv" if args.context is not None else "custom_families.csv" if args.export_custom_families else "word_search.csv" if args.search is not None else "coverage.csv" if args.coverage else "frequency.csv")
     all_paths = args.sources + args.reading + args.listening
-    if not all_paths and not args.export_custom_families:
+    metadata_mode = args.part_frequency or args.source_search is not None or args.source_report
+    if metadata_mode and not args.source_metadata:
+        parser.error("来源分析需要 --source-metadata。")
+    if args.source_metadata and (not metadata_mode or all_paths):
+        parser.error("来源分析直接使用来源表，不另行指定文本。")
+    if not all_paths and not args.export_custom_families and not metadata_mode:
         parser.error("Provide at least one text file.")
     if args.export_custom_families and not args.custom_families:
         parser.error("导出前请使用 --custom-families 指定词族表。")
@@ -213,7 +227,7 @@ def main() -> None:
         parser.error("排除日志不能覆盖输入或其他输出。")
     hidden_output = args.raw_output or output.with_name(output.stem + "_raw.csv")
     if args.hide_words is not None or args.raw_output or args.priority_output:
-        if args.search is not None or args.context is not None or args.coverage or args.export_custom_families or args.contractions or args.contraction_context or args.compounds or args.compound_context or args.grammar_review or args.relative_frequency or args.document_totals:
+        if args.search is not None or args.context is not None or args.coverage or args.export_custom_families or args.contractions or args.contraction_context or args.compounds or args.compound_context or args.grammar_review or args.relative_frequency or args.document_totals or metadata_mode:
             parser.error("隐藏词仅适用于普通词频表，不影响专项复习。")
         if hidden_output.resolve() in {output.resolve(), *(path.resolve() for path in all_paths + ([args.custom_families] if args.custom_families else []))} or (
                 args.filter_audit and hidden_output.resolve() == args.filter_audit.resolve()):
@@ -235,12 +249,21 @@ def main() -> None:
         if grammar_output.resolve() in reserved or args.grammar_review:
             parser.error("语法复习摘录不能覆盖输入或其他输出。")
     try:
+        records=load_source_metadata(args.source_metadata) if metadata_mode else None
+        if metadata_mode:
+            protected_paths=set(records) | {args.source_metadata.resolve()}
+            if args.custom_families:
+                protected_paths.add(args.custom_families.resolve())
+            if output.resolve() in protected_paths or (args.filter_audit and args.filter_audit.resolve() in protected_paths):
+                raise ValueError("输出文件不能覆盖来源表或语料文件。")
+            if args.grammar_output:
+                raise ValueError("来源分析请单独导出语法复习摘录。")
         reader = None
         if args.clean_exam_text or args.exclude_instructions or args.exclude_lines or args.filter_audit:
             corpus = FilteredCorpus(remove_layout=args.clean_exam_text,
                                     include_instructions=not args.exclude_instructions,
                                     exclude_ranges=parse_line_ranges(args.exclude_lines or ""))
-            groups = input_groups(args.sources, reading=args.reading, listening=args.listening)
+            groups = {"metadata":set(records)} if metadata_mode else input_groups(args.sources, reading=args.reading, listening=args.listening)
             for members in groups.values():
                 for path in sorted(members):
                     corpus.read(path)
@@ -253,6 +276,21 @@ def main() -> None:
         if args.export_custom_families:
             export_families(list(lexicon.families), output)
             print(f"已导出词族表：{output}")
+            return
+        if metadata_mode:
+            if args.part_frequency:
+                rows=part_frequency(records,reader=reader,lemmatize=args.lemmatize,lexicon=lexicon,hyphen_mode=args.hyphen_mode)
+                fields=["level","paper","test","part","skill","word","frequency","source_count"]
+            elif args.source_search is not None:
+                rows=source_word_context(args.source_search,records,reader=reader,lexicon=lexicon,
+                                         level=args.source_level,paper=args.source_paper,test=args.source_test,part=args.source_part)
+                fields=["level","paper","test","part","lemma","word_form","match_status","skill","source",
+                        "sentence_index","line","sentence","start","end","sentence_start","highlighted_sentence"]
+            else:
+                rows=source_report(records,reader=reader,hyphen_mode=args.hyphen_mode)
+                fields=["source","level","paper","test","part","skill","token_count"]
+            write_csv(rows,output,fieldnames=fields)
+            print(f"已保存试卷来源报告：{output}")
             return
         if args.document_totals:
             rows = document_totals(args.sources, reading=args.reading, listening=args.listening, reader=reader,
