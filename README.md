@@ -453,3 +453,5 @@ python vocab_lab.py --paste-named reading:练习一 --paste-named reading:练习
 ### 词形出现分布
 
 开启原词归并后，图表可以展示某个原词下各个真实变形的频次，例如 walk、walked、walking。分布总数必须与原词总次数一致。
+
+级别覆盖图依据教师导入的标注表计算 A2、B1、B2 及未标注词的语料覆盖率。多级别词可能同时进入几个类别，因此不能把各柱百分比直接相加。

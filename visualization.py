@@ -67,3 +67,14 @@ def word_form_chart(row):
     if sum(count for _,count in values)!=row["frequency"]:
         raise ValueError("词形分布频次总和与原词频次不一致。")
     return bar_chart(f"{row['word']} 的实际词形",sorted(values,key=lambda item:(-item[1],item[0])),color="#608B5A")
+
+
+def coverage_chart(rows,annotations):
+    """按教师标注绘制不同级别覆盖，而非官方考试等级认定。"""
+    from level_annotations import level_coverage
+    coverage=level_coverage(rows,annotations)
+    if not rows:
+        return "<p>级别覆盖：没有语料数据。</p>"
+    labels={"A2":"A2","B1":"B1","B2":"B2","UNMARKED":"未标注"}
+    values=[(labels[r["level"]],r["token_coverage_percent"]) for r in coverage]
+    return bar_chart("教师级别标注覆盖率",values,unit="%",color="#8968AB") + "<p>同一词可属多个级别，覆盖率可能重叠，不能相加。</p>"

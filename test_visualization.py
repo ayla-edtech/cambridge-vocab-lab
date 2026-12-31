@@ -31,3 +31,13 @@ class VisualizationTests(unittest.TestCase):
         self.assertIn('width="480.00"',chart)
         with self.assertRaises(ValueError):
             word_form_chart({"word":"walk","frequency":4,"word_forms":"walk:1"})
+
+    def test_level_coverage_labels_and_overlap_note(self):
+        from visualization import coverage_chart
+        from level_annotations import LevelAnnotation
+        chart=coverage_chart([{"word":"book","frequency":1}],
+                             [LevelAnnotation("book","A2","书","教师"),LevelAnnotation("book","B1","预订","教师")])
+        self.assertIn("100.0%",chart)
+        self.assertIn("未标注",chart)
+        self.assertIn("不能相加",chart)
+        self.assertIn("没有语料数据",coverage_chart([],[]))
