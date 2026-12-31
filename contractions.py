@@ -48,6 +48,20 @@ SUBJECT_AUXILIARY = {
 }
 
 
+# 同一个拼写可能有不同语法含义，必须保留候选而非推断。
+AMBIGUOUS_CONTRACTIONS = {
+    **{f"{subject}'s": (f"{subject} is", f"{subject} has")
+       for subject in ("he", "she", "it", "that", "there", "who", "what", "where", "when", "how")},
+    **{f"{subject}'d": (f"{subject} would", f"{subject} had")
+       for subject in ("i", "you", "he", "she", "it", "we", "they", "who")},
+}
+
+
 def expansion_candidates(word: str) -> tuple[str, ...]:
     word = word.lower().replace("’", "'")
-    return NEGATIVE.get(word, SUBJECT_AUXILIARY.get(word, ()))
+    return NEGATIVE.get(word, SUBJECT_AUXILIARY.get(word, AMBIGUOUS_CONTRACTIONS.get(word, ())))
+
+
+def contraction_status(word: str) -> str:
+    candidates = expansion_candidates(word)
+    return "ambiguous" if len(candidates) > 1 else "known" if candidates else "unlisted"

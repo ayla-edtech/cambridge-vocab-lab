@@ -15,3 +15,11 @@ class ContractionTests(unittest.TestCase):
                                 "you've": "you have", "let's": "let us"}.items():
             self.assertEqual(expansion_candidates(word), (expansion,))
         self.assertEqual(expansion_candidates("cat's"), ())
+
+    def test_ambiguous_forms_are_not_guessed(self):
+        from contractions import contraction_status
+        self.assertEqual(expansion_candidates("She’s"), ("she is", "she has"))
+        self.assertEqual(expansion_candidates("I'd"), ("i would", "i had"))
+        self.assertEqual(contraction_status("she's"), "ambiguous")
+        self.assertEqual(contraction_status("don't"), "known")
+        self.assertEqual(contraction_status("James's"), "unlisted")
