@@ -52,7 +52,14 @@ def validate_filter_config(config):
 def load_filter_config(path):
     import json
     from pathlib import Path
-    return validate_filter_config(json.loads(Path(path).read_text(encoding="utf-8-sig")))
+    def unique_pairs(pairs):
+        result={}
+        for key,value in pairs:
+            if key in result:
+                raise ValueError(f"筛选配置字段重复：{key}")
+            result[key]=value
+        return result
+    return validate_filter_config(json.loads(Path(path).read_text(encoding="utf-8-sig"),object_pairs_hook=unique_pairs))
 
 
 def save_filter_config(config,path):

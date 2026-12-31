@@ -3,6 +3,17 @@ from frequency_filters import filter_rows
 
 
 class FrequencyFilterTests(unittest.TestCase):
+    def test_duplicate_json_filter_keys_are_not_silently_overwritten(self):
+        from frequency_filters import load_filter_config
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as root:
+            path=Path(root)/"filter.json"
+            path.write_text('{"top":10,"top":20}',encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"重复"):
+                load_filter_config(path)
+
+
     def test_invalid_top_rejected_before_iterating_rows(self):
         def unread():
             raise AssertionError("invalid request should not read input")
