@@ -3,6 +3,14 @@ from frequency_filters import filter_rows
 
 
 class FrequencyFilterTests(unittest.TestCase):
+    def test_invalid_top_rejected_before_iterating_rows(self):
+        def unread():
+            raise AssertionError("invalid request should not read input")
+            yield
+        with self.assertRaises(ValueError):
+            filter_rows(unread(),top=-1)
+
+
     def test_source_filter_accepts_csv_count_field(self):
         rows=[{"word":"book","frequency":"8","source_count":"3"}]
         self.assertEqual(filter_rows(rows,min_sources=3),rows)
