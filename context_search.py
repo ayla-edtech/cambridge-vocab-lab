@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import re
 
-BOUNDARY = re.compile(r'[.!?]+(?:["”\'’)]*)?(?=\s|$)|\r?\n')
+BOUNDARY = re.compile(r'[.!?。！？]+(?:["”\'’)]*)?(?=\s|$)|\r\n|\r|\n')
 ABBREVIATIONS = {"mr.", "mrs.", "ms.", "dr.", "prof.", "st.", "e.g.", "i.e.", "etc."}
 
 
@@ -28,12 +28,12 @@ def split_sentences(text: str) -> list[Sentence]:
         start = previous + len(chunk) - len(chunk.lstrip())
         stop = previous + len(chunk.rstrip())
         if start < stop:
-            result.append(Sentence(len(result) + 1, start, stop, text.count("\n", 0, start) + 1, text[start:stop]))
+            result.append(Sentence(len(result) + 1, start, stop, len(re.findall(r"\r\n|\r|\n",text[:start])) + 1, text[start:stop]))
         previous = end
 
     for match in BOUNDARY.finditer(text):
         end = match.end()
-        if not match.group().endswith("\n"):
+        if not match.group().endswith(("\r","\n")):
             prefix = text[previous:end].rstrip()
             last = prefix.lower().split()[-1] if prefix else ""
             if last in ABBREVIATIONS or re.fullmatch(r"[A-Z]\.", prefix.split()[-1] if prefix else ""):

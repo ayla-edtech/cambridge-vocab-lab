@@ -3,6 +3,14 @@ from context_search import split_sentences
 
 
 class ContextSearchTests(unittest.TestCase):
+    def test_mixed_line_endings_and_chinese_punctuation(self):
+        text="Hello!\r\nNext.\rThird。 Fourth！"
+        rows=split_sentences(text)
+        self.assertEqual([r.text for r in rows],["Hello!","Next.","Third。","Fourth！"])
+        self.assertEqual([r.line for r in rows],[1,2,3,3])
+        self.assertEqual([text[r.start:r.end] for r in rows],[r.text for r in rows])
+
+
     def test_sentences_keep_offsets_and_line_numbers(self):
         text = "  Dr. Green paid 2.50.  Where?\nI know!\n\nNext line"
         rows = split_sentences(text)
