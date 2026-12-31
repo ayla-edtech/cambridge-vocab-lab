@@ -28,3 +28,17 @@ class TeachingReviewTests(unittest.TestCase):
             self.assertNotIn("a",rows(out))
             self.assertEqual(rows(out.with_name("freq_raw.csv"))["a"]["frequency"],"2")
             self.assertIn("of",rows(out.with_name("freq_raw.csv")))
+
+    def test_protected_forms_never_lost_from_priority_table(self):
+        from teaching_review import protected_frequency
+        with tempfile.TemporaryDirectory() as root:
+            p,out=Path(root)/"text.txt",Path(root)/"frequency.csv"
+            p.write_text("A bag, an apple, the colour of a bag.",encoding="utf-8")
+            subprocess.run([sys.executable,"vocab_lab.py",str(p),"--hide-words","a,an,of,the","-o",str(out)],check=True,capture_output=True)
+            with out.with_name("frequency_priority.csv").open(encoding="utf-8-sig",newline="") as f:
+                rows={r["word"]:r for r in csv.DictReader(f)}
+            self.assertEqual(set(rows),{"a","an","of"})
+            self.assertEqual(rows["a"]["frequency"],"2")
+            self.assertIn("KET",rows["an"]["teaching_level"])
+            self.assertIn("PET",rows["of"]["teaching_level"])
+            self.assertEqual(protected_frequency([]),[])

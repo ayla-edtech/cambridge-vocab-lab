@@ -221,3 +221,7 @@ python vocab_lab.py --reading examples/reading.txt --clean-exam-text --exclude-i
 ```sh
 python vocab_lab.py --reading examples/reading.txt --hide-words a,an,the,of -o frequency.csv
 ```
+
+### 重点基础词保护
+
+a、an、of 即使在普通词频表中设置隐藏，也会自动存入独立的重点基础词表。学生可以据此复习 KET 的冠词辨析，以及 PET 的介词搭配；级别是教学建议，并非官方考频认定。
