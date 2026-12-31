@@ -8,7 +8,10 @@ def nonnegative(value, name):
     return value
 
 
-def filter_rows(rows, *, min_frequency=0):
+def filter_rows(rows, *, min_frequency=0, min_reading=0, min_listening=0):
     """保留至少达到指定总频次的词，不修改原始数据。"""
     nonnegative(min_frequency,"最低词频")
-    return [dict(row) for row in rows if row["frequency"]>=min_frequency]
+    nonnegative(min_reading,"阅读最低词频")
+    nonnegative(min_listening,"听力最低词频")
+    return [dict(row) for row in rows if row["frequency"]>=min_frequency and
+            row.get("reading_frequency",0)>=min_reading and row.get("listening_frequency",0)>=min_listening]

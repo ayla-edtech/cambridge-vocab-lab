@@ -353,3 +353,5 @@ python vocab_lab.py --reading examples/reading.txt --target-list learning_target
 ## 词频筛选阈值
 
 教师可以设置最低出现次数。达到阈值的词会保留在展示结果中，但原始词频不会丢失，方便之后根据教学需要调整。
+
+阅读和听力可以设置不同的最低频次。教师若只想补足听力常见词，可以专门提高听力阈值，而不改变阅读统计。
