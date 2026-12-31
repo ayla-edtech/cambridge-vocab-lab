@@ -151,3 +151,5 @@ python vocab_lab.py --reading examples/reading.txt --listening examples/listenin
 ## 英语缩略形式
 
 缩略形式在听力中尤其值得关注。词库已记录常见否定形式，例如 don't、do not 以及 won't、will not，方便教师解释原文中的实际拼写。
+
+同时收录主语和助动词组成的缩略形式，例如 we're、we are，I've、I have。原文实际拼写仍然保留，不强制替换。

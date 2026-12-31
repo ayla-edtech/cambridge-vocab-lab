@@ -24,5 +24,30 @@ NEGATIVE = {
 }
 
 
+# 明确的主语与助动词组合，以及常见提议形式。
+SUBJECT_AUXILIARY = {
+    "i'm": ("i am",),
+    "you're": ("you are",),
+    "we're": ("we are",),
+    "they're": ("they are",),
+    "who're": ("who are",),
+    "what're": ("what are",),
+    "i've": ("i have",),
+    "you've": ("you have",),
+    "we've": ("we have",),
+    "they've": ("they have",),
+    "i'll": ("i will",),
+    "you'll": ("you will",),
+    "he'll": ("he will",),
+    "she'll": ("she will",),
+    "it'll": ("it will",),
+    "we'll": ("we will",),
+    "they'll": ("they will",),
+    "that'll": ("that will",),
+    "let's": ("let us",),
+}
+
+
 def expansion_candidates(word: str) -> tuple[str, ...]:
-    return NEGATIVE.get(word.lower().replace("’", "'"), ())
+    word = word.lower().replace("’", "'")
+    return NEGATIVE.get(word, SUBJECT_AUXILIARY.get(word, ()))
