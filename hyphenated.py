@@ -28,3 +28,31 @@ def find_compounds(text: str) -> list[Compound]:
         Compound(m.group(), normalize_compound(m.group()), tuple(normalize_compound(m.group()).split("-")), m.start(), m.end())
         for m in COMPOUND.finditer(text)
     ]
+
+
+def compound_occurrences(paths=None, *, reading=None, listening=None):
+    """导出完整复合词、组成部分与实际语境。"""
+    from vocab_lab import input_groups
+    from context_search import split_sentences
+    rows = []
+    for skill, group in input_groups(paths, reading=reading, listening=listening).items():
+        for path in sorted(group):
+            for sentence in split_sentences(path.read_text(encoding="utf-8-sig")):
+                for match in find_compounds(sentence.text):
+                    rows.append({"word": match.normalized, "original": match.original,
+                                 "parts": " | ".join(match.parts), "skill": skill, "source": path.name,
+                                 "line": sentence.line, "sentence": sentence.text,
+                                 "start": sentence.start + match.start, "end": sentence.start + match.end})
+    return rows
+
+
+def compound_frequency(paths=None, *, reading=None, listening=None):
+    from collections import Counter
+    rows = compound_occurrences(paths, reading=reading, listening=listening)
+    totals = Counter(row["word"] for row in rows)
+    skills = Counter((row["word"], row["skill"]) for row in rows)
+    return [{"word": word, "frequency": count,
+             "reading_frequency": skills[word, "reading"],
+             "listening_frequency": skills[word, "listening"],
+             "parts": " | ".join(word.split("-"))}
+            for word, count in sorted(totals.items(), key=lambda pair: (-pair[1], pair[0]))]

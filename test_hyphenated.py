@@ -34,3 +34,22 @@ class HyphenatedTests(unittest.TestCase):
             grouped = {row["word"]:row["frequency"] for row in analyze(reading=[p], hyphen_mode="merge")}
             self.assertEqual(grouped["part-time"], 2)
             self.assertNotIn("part", grouped)
+
+    def test_compound_frequency_and_context_exports(self):
+        from hyphenated import compound_frequency, compound_occurrences
+        import csv, subprocess, sys, tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as root:
+            r, l, out = [Path(root)/f for f in ("read.txt","listen.txt","out.csv")]
+            r.write_text("A part-time job. A well-known shop.", encoding="utf-8")
+            l.write_text("Another part‑time job.", encoding="utf-8")
+            freq = {x["word"]: x for x in compound_frequency(reading=[r], listening=[l])}
+            self.assertEqual(freq["part-time"]["frequency"], 2)
+            self.assertEqual(freq["part-time"]["listening_frequency"], 1)
+            self.assertEqual(compound_occurrences(listening=[l])[0]["original"], "part‑time")
+            for mode, expected in [("--compounds","frequency"),("--compound-context","sentence")]:
+                subprocess.run([sys.executable,"vocab_lab.py","--reading",str(r),"--listening",str(l),mode,"-o",str(out)], check=True,capture_output=True)
+                with out.open(encoding="utf-8-sig",newline="") as f:
+                    reader=csv.DictReader(f)
+                    self.assertIn(expected,reader.fieldnames)
+                    self.assertTrue(list(reader))

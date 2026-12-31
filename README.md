@@ -184,3 +184,12 @@ python vocab_lab.py --listening examples/listening.txt --contraction-context
 ```sh
 python vocab_lab.py --reading examples/reading.txt --hyphen-mode merge
 ```
+
+### 导出复合词复习表
+
+单独导出复合词的出现频次，以及原句、组成部分和来源。无论普通词频表选择拆分还是合并，独立复合词表始终使用完整词形。
+
+```sh
+python vocab_lab.py --reading examples/reading.txt --compounds
+python vocab_lab.py --reading examples/reading.txt --compound-context
+```
