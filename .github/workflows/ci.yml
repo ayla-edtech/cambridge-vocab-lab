@@ -47,6 +47,14 @@ jobs:
             echo '测试步骤状态：${{ job.status }}'
             if [ -f test-output.txt ]; then
               echo '```text'
+              grep -E '^(FAIL|ERROR):|^Ran [0-9]+ tests|^FAILED|^OK
+              echo '```'
+            else
+              echo '测试尚未运行完成，请查看任务日志。'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+ test-output.txt || true
+              echo '--- 测试日志末尾 ---'
               tail -n 12 test-output.txt
               echo '```'
             else
