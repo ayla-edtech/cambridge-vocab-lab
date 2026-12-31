@@ -36,3 +36,18 @@ class SourceMetadataTests(unittest.TestCase):
             p.write_text(header+row.replace("a.txt","missing.txt"),encoding="utf-8")
             with self.assertRaisesRegex(ValueError,"不存在"):
                 load_source_metadata(p)
+
+    def test_part_counts_not_mixed_across_levels_or_parts(self):
+        from source_metadata import part_frequency
+        import tempfile
+        with tempfile.TemporaryDirectory() as root:
+            a,b,c=[Path(root)/f for f in ("a.txt","b.txt","c.txt")]
+            a.write_text("book books",encoding="utf-8")
+            b.write_text("book",encoding="utf-8")
+            c.write_text("book",encoding="utf-8")
+            records={a:SourceMetadata(a,"A2","原创","1","1","reading"),
+                     b:SourceMetadata(b,"A2","原创","1","1","reading"),
+                     c:SourceMetadata(c,"A2","原创","1","2","reading")}
+            rows=part_frequency(records,lemmatize=True)
+            self.assertEqual([(r["part"],r["word"],r["frequency"],r["source_count"]) for r in rows],
+                             [("1","book",3,2),("2","book",1,1)])

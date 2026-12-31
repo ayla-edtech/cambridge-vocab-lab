@@ -52,3 +52,25 @@ def load_source_metadata(csv_path):
             except ValueError as error:
                 raise ValueError(f"来源表第 {line} 行：{error}") from error
     return result
+
+
+def part_frequency(records, *, reader=None, lemmatize=False, lexicon=None, hyphen_mode="split"):
+    """按试卷、Test、Part 和技能独立统计，保留原始文件数。"""
+    from collections import defaultdict, Counter
+    from vocab_lab import tokenize
+    from lemma import normalize
+    totals = defaultdict(Counter)
+    sources = defaultdict(set)
+    for path, record in sorted(records.items(), key=lambda item:str(item[0])):
+        group = (record.level,record.paper,record.test,record.part,record.skill)
+        text = reader(path) if reader else path.read_text(encoding="utf-8-sig")
+        for spelling in tokenize(text,hyphen_mode=hyphen_mode):
+            word=(lexicon.normalize(spelling) if lexicon else normalize(spelling)) if lemmatize else spelling
+            totals[group][word]+=1
+            sources[group,word].add(path)
+    rows=[]
+    for group, counts in sorted(totals.items()):
+        for word,count in sorted(counts.items(),key=lambda item:(-item[1],item[0])):
+            rows.append({**dict(zip(FIELDS[1:],group)), "word":word,"frequency":count,
+                         "source_count":len(sources[group,word])})
+    return rows
