@@ -3,6 +3,12 @@ from context_search import split_sentences
 
 
 class ContextSearchTests(unittest.TestCase):
+    def test_highlight_rejects_wrong_but_in_range_offset(self):
+        from context_search import highlight_context
+        with self.assertRaisesRegex(ValueError,"不匹配"):
+            highlight_context({"sentence":"walk then run", "sentence_start":0, "start":10,"end":13,"word_form":"walk"})
+
+
     def test_file_context_keeps_crlf_offsets(self):
         import tempfile
         from pathlib import Path

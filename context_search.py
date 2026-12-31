@@ -103,4 +103,6 @@ def highlight_context(row: dict, opening: str = "【", closing: str = "】") -> 
     end = row["end"] - row["sentence_start"]
     if not 0 <= start < end <= len(sentence):
         raise ValueError("词形的原文位置无效。")
+    if "word_form" in row and sentence[start:end].lower().replace("’", "'") != row["word_form"]:
+        raise ValueError("高亮位置与词形不匹配。")
     return sentence[:start] + opening + sentence[start:end] + closing + sentence[end:]
