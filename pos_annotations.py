@@ -141,4 +141,9 @@ def load_context_confirmations(path):
         needed={"source","skill","start","word_form","sentence","confirmed_pos","confirmed_sense"}
         if not needed.issubset(reader.fieldnames or ()):
             raise ValueError("教师确认表缺少必要字段。")
-        return list(reader)
+        rows=[]
+        for row in reader:
+            if None in row or any(row.get(field) is None for field in needed):
+                raise ValueError(f"教师确认表第 {reader.line_num} 行列数错误。")
+            rows.append(row)
+        return rows

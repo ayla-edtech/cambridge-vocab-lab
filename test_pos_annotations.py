@@ -6,6 +6,15 @@ from pos_annotations import POSAnnotation,POS_FIELDS,POS_LABELS
 
 
 class POSAnnotationTests(unittest.TestCase):
+    def test_confirmation_table_rejects_incomplete_csv_row(self):
+        from pos_annotations import load_context_confirmations
+        with tempfile.TemporaryDirectory() as root:
+            p=Path(root)/"confirm.csv"
+            p.write_text("source,skill,start,word_form,sentence,confirmed_pos,confirmed_sense\ntext.txt,reading,0,book,Book a room.\n",encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"第 2 行"):
+                load_context_confirmations(p)
+
+
     def test_ambiguous_form_does_not_inherit_base_pos(self):
         from pos_annotations import POSAnnotation,context_pos_review
         with tempfile.TemporaryDirectory() as root:
