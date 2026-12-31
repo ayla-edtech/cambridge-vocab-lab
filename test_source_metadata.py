@@ -5,6 +5,16 @@ from source_metadata import FIELDS, SourceMetadata
 
 
 class SourceMetadataTests(unittest.TestCase):
+    def test_metadata_error_uses_physical_csv_line(self):
+        import tempfile
+        from source_metadata import load_source_metadata
+        with tempfile.TemporaryDirectory() as root:
+            p=Path(root)/"source.csv"
+            p.write_text("source,level,paper,test,part,skill\n\nmissing.txt,A2,原创,1,2,reading\n",encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"第 3 行"):
+                load_source_metadata(p)
+
+
     def test_full_exam_level_names_are_supported(self):
         from source_metadata import SourceMetadata
         row={"source":"sample.txt","level":"B1 Preliminary","paper":"原创","test":"1","part":"2","skill":"reading"}

@@ -39,7 +39,8 @@ def load_source_metadata(csv_path):
         reader=csv.DictReader(file)
         if tuple(reader.fieldnames or ()) != FIELDS:
             raise ValueError("来源表表头不正确："+",".join(FIELDS))
-        for line,row in enumerate(reader,2):
+        for row in reader:
+            line=reader.line_num
             try:
                 if None in row or any(row.get(name) is None for name in FIELDS):
                     raise ValueError("来源表列数错误。")
