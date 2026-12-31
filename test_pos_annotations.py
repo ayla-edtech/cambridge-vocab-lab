@@ -5,6 +5,12 @@ from pos_annotations import POSAnnotation,POS_FIELDS,POS_LABELS
 
 
 class POSAnnotationTests(unittest.TestCase):
+    def test_pos_normalizes_typographic_apostrophes(self):
+        from pos_annotations import POSAnnotation
+        item=POSAnnotation.from_row({"word":"doesn’t","pos":"auxiliary","sense":"否定","source":"教师"})
+        self.assertEqual(item.word,"doesn't")
+
+
     def test_schema_and_pos_labels(self):
         with Path("pos_annotations_example.csv").open(encoding="utf-8",newline="") as f:
             reader=csv.DictReader(f)
