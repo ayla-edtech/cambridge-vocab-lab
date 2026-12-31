@@ -34,3 +34,14 @@ class BilingualReviewTests(unittest.TestCase):
         self.assertEqual(choose_sense("book",records,pos="verb")[0].chinese,"预订")
         self.assertEqual(choose_sense("book",records,sense="书籍")[0].chinese,"书")
         self.assertEqual(choose_sense("book",records,sense="未知"),())
+
+    def test_missing_gloss_and_multiple_senses_not_guessed(self):
+        from bilingual_review import bilingual_rows,load_bilingual_entries
+        rows=[{"word":"book","frequency":3},{"word":"unknown","frequency":1}]
+        records=load_bilingual_entries("bilingual_review_example.csv")
+        annotated=bilingual_rows(rows,records)
+        self.assertEqual([r["chinese"] for r in annotated],["书","预订",""])
+        self.assertEqual(annotated[2]["definition_status"],"需补充或核对释义")
+        self.assertEqual(annotated[0]["frequency"],3)
+        selected=bilingual_rows(rows,records,{"book":{"pos":"verb"}})
+        self.assertEqual([r["chinese"] for r in selected],["预订",""])

@@ -58,3 +58,21 @@ def choose_sense(word,entries,*,pos="",sense=""):
     candidates=[e for e in entries if e.word==word.lower() and (not pos or e.pos==pos.lower()) and
                 (not sense or e.sense==sense)]
     return tuple(sorted(candidates,key=lambda e:(e.pos,e.sense,e.chinese,e.source)))
+
+
+def bilingual_rows(rows, entries, selections=None):
+    """将真实词频与双语词条结合。缺释义保留空值与明确提示。"""
+    selections=selections or {}
+    output=[]
+    for row in rows:
+        word=row["word"]
+        selection=selections.get(word,{})
+        candidates=choose_sense(word,entries,pos=selection.get("pos",""),sense=selection.get("sense",""))
+        if not candidates:
+            output.append({**row,"chinese":"","pos":"","sense":"","definition_source":"",
+                           "definition_status":"需补充或核对释义"})
+        else:
+            for entry in candidates:
+                output.append({**row,"chinese":entry.chinese,"pos":entry.pos,"sense":entry.sense,
+                               "definition_source":entry.source,"definition_status":"候选释义" if len(candidates)>1 else "已收录释义"})
+    return output
