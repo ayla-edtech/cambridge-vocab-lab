@@ -3,6 +3,20 @@ from context_search import split_sentences
 
 
 class ContextSearchTests(unittest.TestCase):
+    def test_duplicate_filename_sources_stay_distinct(self):
+        import tempfile
+        from pathlib import Path
+        from context_search import search_context
+        with tempfile.TemporaryDirectory() as root:
+            p=Path(root)/"a"/"same.txt"
+            q=Path(root)/"b"/"same.txt"
+            for f in (p,q):
+                f.parent.mkdir()
+                f.write_text("Walk.",encoding="utf-8")
+            rows=search_context("walk",[p,q])
+            self.assertEqual([r["source"] for r in rows],["same.txt [1]","same.txt [2]"])
+
+
     def test_ambiguous_direct_query_respects_confirmed_only(self):
         import tempfile
         from pathlib import Path

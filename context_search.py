@@ -67,7 +67,23 @@ def search_context(query, paths=None, *, reading=None, listening=None, lexicon=N
     allowed = set(skills) if skills is not None else {"reading", "listening", "unclassified"}
     if not allowed <= {"reading", "listening", "unclassified"}:
         raise ValueError("语境筛选类别无效。")
-    for skill, paths in input_groups(paths, reading=reading, listening=listening).items():
+    groups = input_groups(paths, reading=reading, listening=listening)
+    from collections import Counter
+    members = sorted(set().union(*groups.values()))
+    names = Counter(path.name for path in members)
+    labels = {}
+    indexes = Counter()
+    occupied = {path.name for path in members}
+    for path in members:
+        indexes[path.name] += 1
+        label = path.name
+        if names[path.name] > 1:
+            label = f"{path.name} [{indexes[path.name]}]"
+            while label in occupied:
+                label += "*"
+            occupied.add(label)
+        labels[path] = label
+    for skill, paths in groups.items():
         if skill not in allowed:
             continue
         for path in sorted(paths):
@@ -84,7 +100,7 @@ def search_context(query, paths=None, *, reading=None, listening=None, lexicon=N
                             "word_form": form,
                             "match_status": status,
                             "skill": skill,
-                            "source": path.name,
+                            "source": labels[path],
                             "sentence_index": sentence.index,
                             "line": sentence.line,
                             "sentence": sentence.text,
