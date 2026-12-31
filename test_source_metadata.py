@@ -17,3 +17,22 @@ class SourceMetadataTests(unittest.TestCase):
         self.assertEqual(SourceMetadata.from_row(sample,root=Path.cwd()).level,"B1")
         with self.assertRaises(ValueError):
             SourceMetadata.from_row({**sample,"level":"Z9"},root=Path.cwd())
+
+    def test_import_relative_paths_and_duplicate_validation(self):
+        from source_metadata import load_source_metadata
+        import tempfile
+        with tempfile.TemporaryDirectory() as root:
+            root=Path(root)
+            p=root/"source.csv"
+            (root/"a.txt").write_text("An example.",encoding="utf-8")
+            header="source,level,paper,test,part,skill\n"
+            row="a.txt,A2,原创,1,2,reading\n"
+            p.write_text(header+row,encoding="utf-8-sig")
+            records=load_source_metadata(p)
+            self.assertEqual(records[root/"a.txt"].part,"2")
+            p.write_text(header+row+row,encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"第 3 行"):
+                load_source_metadata(p)
+            p.write_text(header+row.replace("a.txt","missing.txt"),encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"不存在"):
+                load_source_metadata(p)

@@ -266,3 +266,5 @@ python vocab_lab.py --reading examples/reading.txt --listening examples/listenin
 ## 试卷来源定位
 
 教师可以用[来源表模板](source_metadata_example.csv)填写每份材料的考试级别、试卷名称、测试编号、题型部分及技能。模板使用原创课堂示例，并不代表官方真题。
+
+来源表支持 UTF-8 编码。文件位置可以填写相对于来源表所在文件夹的路径。程序会检查表头、重复文件与不存在的文件，并指出需要修改的行号。

@@ -28,3 +28,27 @@ class SourceMetadata:
             raise ValueError("考试级别或技能标记无效。")
         return cls((root / row["source"].strip()).resolve(),level,
                    row["paper"].strip(),row["test"].strip(),row["part"].strip(),skill)
+
+
+def load_source_metadata(csv_path):
+    """导入带表头的来源表，按真实路径去重并校验。"""
+    import csv
+    csv_path=Path(csv_path).resolve()
+    result={}
+    with csv_path.open(encoding="utf-8-sig",newline="") as file:
+        reader=csv.DictReader(file)
+        if tuple(reader.fieldnames or ()) != FIELDS:
+            raise ValueError("来源表表头不正确："+",".join(FIELDS))
+        for line,row in enumerate(reader,2):
+            try:
+                if None in row or any(row.get(name) is None for name in FIELDS):
+                    raise ValueError("来源表列数错误。")
+                entry=SourceMetadata.from_row(row,root=csv_path.parent)
+                if entry.source in result:
+                    raise ValueError("同一文件不能重复配置。")
+                if not entry.source.is_file():
+                    raise ValueError(f"语料文件不存在：{row['source']}")
+                result[entry.source]=entry
+            except ValueError as error:
+                raise ValueError(f"来源表第 {line} 行：{error}") from error
+    return result
