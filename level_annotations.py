@@ -18,7 +18,8 @@ class LevelAnnotation:
 
     @classmethod
     def from_row(cls, row):
-        word=row["word"].strip().lower()
+        from hyphenated import normalize_compound
+        word=normalize_compound(row["word"].strip())
         level=row["level"].strip().upper()
         source=row["source"].strip()
         sense=row["sense"].strip()

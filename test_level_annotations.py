@@ -5,6 +5,11 @@ from level_annotations import FIELDS,LevelAnnotation
 
 
 class LevelAnnotationTests(unittest.TestCase):
+    def test_annotation_word_normalizes_typographic_hyphens(self):
+        from level_annotations import LevelAnnotation
+        self.assertEqual(LevelAnnotation.from_row({"word":"PART‑TIME","level":"B1","sense":"兼职","source":"教师"}).word,"part-time")
+
+
     def test_schema_requires_provenance(self):
         with Path("level_annotations_example.csv").open(encoding="utf-8",newline="") as f:
             reader=csv.DictReader(f)
