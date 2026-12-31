@@ -11,7 +11,7 @@ HEADING = re.compile(r"\s*(?:(?:reading|listening|writing|speaking)\s+part\s+\d+
 
 # 仅识别常见、独立的完整考试说明句，默认不排除。
 INSTRUCTION = re.compile(
-    r"\s*(?:choose the correct answer(?: for each question)?|"
+    r"\s*(?:choose the correct answer(?: for each question)?|for each question, choose the correct answer|"
     r"read the (?:text|questions|instructions)(?: carefully)?|"
     r"listen and choose the correct answer|"
     r"write (?:your answers|one word) (?:on the answer sheet|in each gap)|"
