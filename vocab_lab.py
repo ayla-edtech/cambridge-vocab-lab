@@ -9,6 +9,7 @@ from pathlib import Path
 
 from lemma import coverage_status, known_forms, normalize
 from custom_lexicon import CustomLexicon, export_families, load_families
+from context_search import search_context
 
 WORD = re.compile(r"[A-Za-z]+(?:['’][A-Za-z]+)*")
 
@@ -156,11 +157,14 @@ def main() -> None:
     parser.add_argument("--lemmatize", action="store_true", help="Merge known inflected word forms into base forms")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--search", metavar="WORD", help="Find observed spellings of one known word family")
+    mode.add_argument("--context", metavar="WORD", help="查找词族在原文中的实际句子")
+    parser.add_argument("--context-skill", choices=["reading", "listening", "unclassified"], action="append")
+    parser.add_argument("--context-confirmed-only", action="store_true", help="排除需复核词形")
     mode.add_argument("--coverage", action="store_true", help="Report unlisted or ambiguous spellings")
     mode.add_argument("--export-custom-families", action="store_true", help="导出标准化自定义词族表")
     parser.add_argument("-o", "--output", type=Path, help="CSV output (default: frequency.csv or word_search.csv)")
     args = parser.parse_args()
-    output = args.output or Path("custom_families.csv" if args.export_custom_families else "word_search.csv" if args.search is not None else "coverage.csv" if args.coverage else "frequency.csv")
+    output = args.output or Path("context.csv" if args.context is not None else "custom_families.csv" if args.export_custom_families else "word_search.csv" if args.search is not None else "coverage.csv" if args.coverage else "frequency.csv")
     all_paths = args.sources + args.reading + args.listening
     if not all_paths and not args.export_custom_families:
         parser.error("Provide at least one text file.")
@@ -175,6 +179,15 @@ def main() -> None:
         if args.export_custom_families:
             export_families(list(lexicon.families), output)
             print(f"已导出词族表：{output}")
+            return
+        if args.context is not None:
+            rows = search_context(args.context, args.sources, reading=args.reading, listening=args.listening,
+                                  lexicon=lexicon, skills=args.context_skill,
+                                  include_ambiguous=not args.context_confirmed_only)
+            write_csv(rows, output, fieldnames=["lemma", "word_form", "match_status", "skill", "source",
+                                                "sentence_index", "line", "sentence", "start", "end",
+                                                "sentence_start", "highlighted_sentence"])
+            print(f"已找到 {len(rows)} 处原文语境，已保存：{output}")
             return
         if args.search is not None:
             base, rows = search_forms(args.search, args.sources, reading=args.reading, listening=args.listening, lexicon=lexicon)

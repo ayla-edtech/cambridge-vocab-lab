@@ -57,3 +57,23 @@ class ContextSearchTests(unittest.TestCase):
             rows = search_context("see", reading=[r], listening=[l], skills=["listening"])
             self.assertEqual([x["word_form"] for x in rows], ["sees"])
             self.assertEqual({x["match_status"] for x in search_context("see", reading=[r])}, {"base", "ambiguous"})
+
+    def test_context_csv_export_from_cli(self):
+        import csv, subprocess, sys, tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as root:
+            p, output = Path(root) / "reading.txt", Path(root) / "context.csv"
+            p.write_text("We saw it. I see the bus.", encoding="utf-8")
+            subprocess.run([sys.executable, "vocab_lab.py", "--reading", str(p), "--context", "see",
+                            "--context-confirmed-only", "-o", str(output)], check=True, capture_output=True)
+            with output.open(encoding="utf-8-sig", newline="") as f:
+                rows = list(csv.DictReader(f))
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["highlighted_sentence"], "I 【see】 the bus.")
+            self.assertEqual(rows[0]["source"], "reading.txt")
+            subprocess.run([sys.executable, "vocab_lab.py", str(p), "--context", "zzz",
+                            "-o", str(output)], check=True, capture_output=True)
+            with output.open(encoding="utf-8-sig", newline="") as f:
+                reader = csv.DictReader(f)
+                self.assertIn("sentence", reader.fieldnames)
+                self.assertEqual(list(reader), [])

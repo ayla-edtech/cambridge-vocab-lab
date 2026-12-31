@@ -139,3 +139,11 @@ python vocab_lab.py --custom-families custom_families_example.csv --export-custo
 ### 筛选语境
 
 可分别保留阅读或听力语境。歧义词形默认显示并标记；仅复习已确认词形时，可以排除歧义结果。
+
+### 原文语境导出
+
+下方命令会导出原词、实际词形、原句、高亮原句、文件名称、所在行和字符位置。添加 `--context-confirmed-only` 可以排除歧义词形。
+
+```sh
+python vocab_lab.py --reading examples/reading.txt --listening examples/listening.txt --context visit -o context.csv
+```
