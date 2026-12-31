@@ -79,6 +79,7 @@ Frequency is not an official CEFR level, exam requirement, or teaching-priority 
 ## 词形词库更新
 
 - 已补充 KET（A2）课堂常用规则动词，覆盖第三人称单数、过去式和现在分词。
+- 已补充 PET（B1）课堂常用规则动词，并收录部分常见英美拼写差异。
 - 词库是教学参考，并非官方考试词表；可能有多种意义的词形仍需结合语境判断。
 
 ## Next steps

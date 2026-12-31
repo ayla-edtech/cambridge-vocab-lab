@@ -106,6 +106,14 @@ class VocabularyTests(unittest.TestCase):
             self.assertEqual(normalize(form), base)
         self.assertEqual(normalize("painting"), "painting")
 
+    def test_pet_classroom_regular_verbs(self):
+        for form, base in {"applied": "apply", "admitting": "admit", "preferred": "prefer",
+                           "organized": "organise", "organising": "organise",
+                           "apologized": "apologise", "recommended": "recommend",
+                           "encouraging": "encourage"}.items():
+            self.assertEqual(normalize(form), base)
+        self.assertEqual(normalize("training"), "training")
+
     def test_ambiguous_and_unknown_forms_stay_intact(self):
         for word in ("saw", "left", "news", "physics", "lives", "flourishing", "series", "reading"):
             self.assertEqual(normalize(word), word)
