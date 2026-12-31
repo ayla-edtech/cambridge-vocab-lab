@@ -19,7 +19,8 @@ class Entry:
 
     @classmethod
     def from_row(cls,row):
-        word=row["word"].strip().lower()
+        from hyphenated import normalize_compound
+        word=normalize_compound(row["word"].strip())
         chinese=row["chinese"].strip()
         pos=row["pos"].strip().lower()
         sense=row["sense"].strip()

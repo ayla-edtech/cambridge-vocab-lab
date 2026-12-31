@@ -5,6 +5,12 @@ from bilingual_review import Entry,FIELDS
 
 
 class BilingualReviewTests(unittest.TestCase):
+    def test_bilingual_entries_normalize_hyphen_variants(self):
+        from bilingual_review import Entry
+        item=Entry.from_row({"word":"part‑time","chinese":"兼职","pos":"adjective","sense":"兼职","source":"教师"})
+        self.assertEqual(item.word,"part-time")
+
+
     def test_example_bilingual_entry(self):
         with Path("bilingual_review_example.csv").open(encoding="utf-8",newline="") as f:
             reader=csv.DictReader(f)
