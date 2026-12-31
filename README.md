@@ -374,3 +374,5 @@ python vocab_lab.py --reading examples/reading.txt --filter-config review.json
 ## 本地匿名学情记录
 
 教师可以用 S-001 这类匿名编号维护学情，避免记录真实姓名和联系方式。默认学情文件位于本地的 local_data 文件夹，该文件夹不会被提交到公开仓库。
+
+教师可以分别标记每个匿名学生的已掌握、未掌握和待复习词汇。未记录的词保持“未追踪”，不直接认定学生不会。

@@ -15,3 +15,19 @@ class StudentProgressTests(unittest.TestCase):
             self.assertFalse(p.exists())
             store.save()
             self.assertEqual(ProgressStore(p).data,{"S-001":{}})
+
+    def test_word_status_is_per_student_and_persisted(self):
+        with tempfile.TemporaryDirectory() as root:
+            p=Path(root)/"records.json"
+            store=ProgressStore(p)
+            store.set_status("S-001","Book","mastered")
+            store.set_status("S-002","book","review")
+            store.set_status("S-001","park","unmastered")
+            store.save()
+            saved=ProgressStore(p)
+            self.assertEqual(saved.status("S-001","book"),"mastered")
+            self.assertEqual(saved.status("S-002","book"),"review")
+            self.assertEqual(saved.status("S-001","park"),"unmastered")
+            self.assertEqual(saved.status("S-001","unknown"),"untracked")
+            with self.assertRaises(ValueError):
+                saved.set_status("S-001","book","guess")

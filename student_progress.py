@@ -36,3 +36,18 @@ class ProgressStore:
     def add_student(self,student_id):
         validate_student_id(student_id)
         self.data.setdefault(student_id,{})
+
+    def set_status(self,student_id,word,status):
+        validate_student_id(student_id)
+        word=word.strip().lower()
+        if not WORD.fullmatch(word) or status not in STATUSES:
+            raise ValueError("词形或学习状态无效。")
+        self.add_student(student_id)
+        self.data[student_id][word]={"status":status}
+
+    def status(self,student_id,word):
+        validate_student_id(student_id)
+        return self.data.get(student_id,{}).get(word.strip().lower(),{}).get("status","untracked")
+
+
+STATUSES={"mastered":"已掌握","unmastered":"未掌握","review":"待复习"}
