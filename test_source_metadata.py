@@ -5,6 +5,12 @@ from source_metadata import FIELDS, SourceMetadata
 
 
 class SourceMetadataTests(unittest.TestCase):
+    def test_full_exam_level_names_are_supported(self):
+        from source_metadata import SourceMetadata
+        row={"source":"sample.txt","level":"B1 Preliminary","paper":"原创","test":"1","part":"2","skill":"reading"}
+        self.assertEqual(SourceMetadata.from_row(row,root=Path.cwd()).level,"B1")
+
+
     def test_example_and_level_alias(self):
         with Path("source_metadata_example.csv").open(encoding="utf-8",newline="") as f:
             reader=csv.DictReader(f)

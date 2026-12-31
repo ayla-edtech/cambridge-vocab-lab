@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 FIELDS = ("source","level","paper","test","part","skill")
-LEVELS = {"KET":"A2","PET":"B1","FCE":"B2","A2":"A2","B1":"B1","B2":"B2"}
+LEVELS = {"KET":"A2","PET":"B1","FCE":"B2","A2":"A2","B1":"B1","B2":"B2","A2 KEY":"A2","B1 PRELIMINARY":"B1","B2 FIRST":"B2"}
 SKILLS = {"reading","listening","unclassified"}
 
 
