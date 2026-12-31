@@ -3,6 +3,11 @@ from visualization import frequency_chart,bar_chart
 
 
 class VisualizationTests(unittest.TestCase):
+    def test_offline_report_blocks_external_resources(self):
+        from visualization import combined_report
+        self.assertIn("default-src 'none'",combined_report([]))
+
+
     def test_zero_token_level_chart_is_empty_instead_of_error(self):
         from visualization import coverage_chart
         self.assertIn("没有语料数据",coverage_chart([{"word":"book","frequency":0}],[]))

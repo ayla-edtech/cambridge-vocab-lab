@@ -92,7 +92,7 @@ def combined_report(rows, *, annotations=None, top=15):
     """生成独立 HTML，无外部图片、字体、脚本或网络依赖。"""
     total=sum(row["frequency"] for row in rows)
     parts=['<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
-           '<title>英语词汇分析报告</title><style>body{font:16px system-ui,sans-serif;background:#f5f7fa;color:#213547;max-width:1000px;margin:auto;padding:20px}section{background:white;border-radius:12px;padding:18px;margin:15px 0}svg{width:100%;height:auto}h1,h2{line-height:1.3}p{line-height:1.6}</style>',
+           '<title>英语词汇分析报告</title><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'"><style>body{font:16px system-ui,sans-serif;background:#f5f7fa;color:#213547;max-width:1000px;margin:auto;padding:20px}section{background:white;border-radius:12px;padding:18px;margin:15px 0}svg{width:100%;height:auto}h1,h2{line-height:1.3}p{line-height:1.6}</style>',
            '<main><h1>英语词汇分析报告</h1>',
            f'<p>实际出现次数：{total}；不同词汇：{len(rows)}。统计仅作教学参考。</p>',
            '<section><h2>高频词</h2>',frequency_chart(rows,top=top),'</section>',
