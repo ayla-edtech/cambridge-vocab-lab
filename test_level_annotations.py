@@ -6,6 +6,13 @@ from level_annotations import FIELDS,LevelAnnotation
 
 
 class LevelAnnotationTests(unittest.TestCase):
+    def test_coverage_rejects_duplicate_frequency_words(self):
+        from level_annotations import level_coverage
+        row={"word":"visit","frequency":2}
+        with self.assertRaisesRegex(ValueError,"只有一条"):
+            level_coverage([row,row],[])
+
+
     def test_level_filter_strips_input_whitespace(self):
         from level_annotations import filter_levels
         row={"word":"visit","levels":"A2;B1"}

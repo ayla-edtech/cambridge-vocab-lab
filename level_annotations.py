@@ -89,6 +89,8 @@ def filter_levels(rows, selected):
 def level_coverage(rows, records):
     """比较各级别覆盖的实际词形和次数；多个级别之间允许重叠。"""
     annotated=annotate_frequency(rows,records)
+    if len({row["word"] for row in annotated}) != len(annotated):
+        raise ValueError("级别覆盖报告要求每个词只有一条词频记录。")
     unique_total=len(annotated)
     token_total=sum(row["frequency"] for row in annotated)
     output=[]
