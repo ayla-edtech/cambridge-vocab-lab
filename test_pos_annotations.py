@@ -14,3 +14,16 @@ class POSAnnotationTests(unittest.TestCase):
         self.assertEqual(POS_LABELS[item.pos],"名词")
         with self.assertRaises(ValueError):
             POSAnnotation.from_row({"word":"book","pos":"unknown","sense":"","source":"教师"})
+
+    def test_teacher_import_validates_rows(self):
+        import tempfile
+        from pos_annotations import load_pos_annotations
+        with tempfile.TemporaryDirectory() as root:
+            p=Path(root)/"pos.csv"
+            header="word,pos,sense,source\n"
+            row="book,noun,书,教师\n"
+            p.write_text(header+row,encoding="utf-8-sig")
+            self.assertEqual(load_pos_annotations(p),[POSAnnotation("book","noun","书","教师")])
+            p.write_text(header+row+row,encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"第 3 行"):
+                load_pos_annotations(p)

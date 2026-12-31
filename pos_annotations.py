@@ -28,3 +28,27 @@ class POSAnnotation:
         if not WORD.fullmatch(word) or pos not in POS_LABELS or not source:
             raise ValueError("需要英文词形、合法词性和标注来源。")
         return cls(word,pos,sense,source)
+
+
+def load_pos_annotations(path):
+    """导入教师确认的候选词性，不覆盖词库。"""
+    import csv
+    from pathlib import Path
+    records=[]
+    seen=set()
+    with Path(path).open(encoding="utf-8-sig",newline="") as f:
+        reader=csv.DictReader(f)
+        if tuple(reader.fieldnames or ())!=POS_FIELDS:
+            raise ValueError("词性表表头错误："+",".join(POS_FIELDS))
+        for line,row in enumerate(reader,2):
+            try:
+                if None in row or any(row.get(key) is None for key in POS_FIELDS):
+                    raise ValueError("词性表列数无效。")
+                item=POSAnnotation.from_row(row)
+                if item in seen:
+                    raise ValueError("相同词性、义项和来源的记录重复。")
+                seen.add(item)
+                records.append(item)
+            except ValueError as error:
+                raise ValueError(f"词性表第 {line} 行：{error}") from error
+    return records
