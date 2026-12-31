@@ -1,3 +1,8 @@
 __pycache__/
 *.pyc
 frequency.csv
+
+# 本地匿名学情数据及导出文件，绝不提交到公开仓库
+local_data/
+student_progress.json
+student_progress.json.tmp

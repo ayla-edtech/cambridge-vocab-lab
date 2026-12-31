@@ -370,3 +370,7 @@ python vocab_lab.py --reading examples/reading.txt --target-list learning_target
 python vocab_lab.py --reading examples/reading.txt --min-frequency 2 --top 20 --save-filter review.json
 python vocab_lab.py --reading examples/reading.txt --filter-config review.json
 ```
+
+## 本地匿名学情记录
+
+教师可以用 S-001 这类匿名编号维护学情，避免记录真实姓名和联系方式。默认学情文件位于本地的 local_data 文件夹，该文件夹不会被提交到公开仓库。
