@@ -384,3 +384,13 @@ python vocab_lab.py --reading examples/reading.txt --filter-config review.json
 ### 复习进度
 
 每次确认学习状态会保留日期和历史。教师可以查看已记录词汇的掌握比例与复习次数；尚未记录的词不计入掌握比例的分母。
+
+### 私密导出
+
+匿名学情工具独立运行，生成的个性化 CSV 默认保存在被忽略的 local_data 文件夹。请勿将该文件夹或学生资料上传 GitHub。
+
+```sh
+python student_progress.py mark S-001 book unmastered
+python student_progress.py summary S-001
+python student_progress.py review S-001 frequency.csv
+```

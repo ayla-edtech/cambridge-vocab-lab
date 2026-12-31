@@ -87,3 +87,66 @@ def individualized_review(rows,store,student_id,*,include_untracked=False):
             selected.append({**row,"student_id":student_id,"learning_status":status})
     priorities={"unmastered":0,"review":1,"untracked":2}
     return sorted(selected,key=lambda row:(priorities[row["learning_status"]],-int(row["frequency"]),str(row["word"])))
+
+
+def export_private_review(rows, store, student_id, name="review.csv", *, include_untracked=False):
+    """将匿名复习表写入学情文件所在私密目录，不能写出到其他目录。"""
+    import csv
+    if Path(name).name != name or not name.endswith(".csv") or name in {".",".."}:
+        raise ValueError("请输入本地私密目录中的 CSV 文件名，不要填写路径。")
+    path=store.path.parent/name
+    if path.exists() and path.is_symlink():
+        raise ValueError("不能写入符号链接。")
+    selected=individualized_review(rows,store,student_id,include_untracked=include_untracked)
+    path.parent.mkdir(parents=True,exist_ok=True)
+    fields=["student_id","word","frequency","learning_status"]
+    with path.open("w",encoding="utf-8-sig",newline="") as f:
+        writer=csv.DictWriter(f,fieldnames=fields,extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(selected)
+    return path
+
+
+def main():
+    import argparse
+    import csv
+    parser=argparse.ArgumentParser(description="本地匿名学情工具")
+    modes=parser.add_subparsers(dest="mode",required=True)
+    mark=modes.add_parser("mark",help="登记匿名学生词汇状态")
+    mark.add_argument("student")
+    mark.add_argument("word")
+    mark.add_argument("status",choices=sorted(STATUSES))
+    mark.add_argument("--date")
+    summary=modes.add_parser("summary",help="显示匿名学生复习进度")
+    summary.add_argument("student")
+    review=modes.add_parser("review",help="导出本地私密个性化清单")
+    review.add_argument("student")
+    review.add_argument("frequency_csv",type=Path)
+    review.add_argument("--name",default="review.csv")
+    review.add_argument("--include-untracked",action="store_true")
+    args=parser.parse_args()
+    try:
+        store=ProgressStore()
+        if args.mode=="mark":
+            store.set_status(args.student,args.word,args.status,review_date=args.date)
+            store.save()
+            print("已保存本地匿名状态。")
+        elif args.mode=="summary":
+            print(json.dumps(store.summary(args.student),ensure_ascii=False,indent=2))
+        else:
+            with args.frequency_csv.open(encoding="utf-8-sig",newline="") as f:
+                reader=csv.DictReader(f)
+                if not {"word","frequency"}.issubset(reader.fieldnames or ()):
+                    raise ValueError("词频表缺少 word 或 frequency。")
+                rows=list(reader)
+            destination=store.path.parent/args.name
+            if destination.resolve()==args.frequency_csv.resolve():
+                raise ValueError("复习表不能覆盖词频输入。")
+            output=export_private_review(rows,store,args.student,args.name,include_untracked=args.include_untracked)
+            print(f"已保存本地私密复习表：{output}")
+    except (OSError,ValueError) as error:
+        parser.exit(1,f"{error}\n")
+
+
+if __name__=="__main__":
+    main()

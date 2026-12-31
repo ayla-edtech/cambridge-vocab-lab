@@ -60,3 +60,20 @@ class StudentProgressTests(unittest.TestCase):
             self.assertIsNone(store.summary("S-002")["mastered_percent"])
             with self.assertRaises(ValueError):
                 store.set_status("S-001","book","review",review_date="2026-11-01")
+
+    def test_private_cli_exports_only_to_ignored_directory(self):
+        import csv,subprocess,sys
+        script=Path("student_progress.py").resolve()
+        with tempfile.TemporaryDirectory() as root:
+            root=Path(root)
+            freq=root/"freq.csv"
+            freq.write_text("word,frequency\nbook,2\npark,1\n",encoding="utf-8")
+            def run(*args):
+                return subprocess.run([sys.executable,str(script),*args],cwd=root,capture_output=True)
+            self.assertEqual(run("mark","S-001","book","unmastered").returncode,0)
+            self.assertEqual(run("review","S-001",str(freq)).returncode,0)
+            path=root/"local_data"/"review.csv"
+            with path.open(encoding="utf-8-sig",newline="") as f:
+                self.assertEqual([r["word"] for r in csv.DictReader(f)],["book"])
+            self.assertNotEqual(run("review","S-001",str(freq),"--name","../public.csv").returncode,0)
+            self.assertFalse((root/"public.csv").exists())
