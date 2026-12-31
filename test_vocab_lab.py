@@ -123,6 +123,14 @@ class VocabularyTests(unittest.TestCase):
         self.assertEqual(normalize("lay"), "lay")
         self.assertEqual(normalize("shot"), "shot")
 
+    def test_nouns_and_adjective_degrees(self):
+        for form, base in {"babies": "baby", "knives": "knife", "tomatoes": "tomato",
+                           "geese": "goose", "bigger": "big", "busiest": "busy",
+                           "happier": "happy", "thinnest": "thin", "worst": "bad"}.items():
+            self.assertEqual(normalize(form), base)
+        for form in ("leaves", "lives", "better", "people", "further"):
+            self.assertEqual(normalize(form), form)
+
     def test_ambiguous_and_unknown_forms_stay_intact(self):
         for word in ("saw", "left", "news", "physics", "lives", "flourishing", "series", "reading"):
             self.assertEqual(normalize(word), word)

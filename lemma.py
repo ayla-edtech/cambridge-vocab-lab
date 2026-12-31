@@ -168,6 +168,47 @@ REGULAR_FAMILIES = {
     "word": "words",
     "picture": "pictures",
     "holiday": "holidays",
+    "baby": "babies",
+    "beach": "beaches",
+    "bench": "benches",
+    "bicycle": "bicycles",
+    "church": "churches",
+    "dictionary": "dictionaries",
+    "dish": "dishes",
+    "factory": "factories",
+    "hero": "heroes",
+    "knife": "knives",
+    "leaf": "leaves",
+    "life": "lives",
+    "loaf": "loaves",
+    "potato": "potatoes",
+    "shelf": "shelves",
+    "tomato": "tomatoes",
+    "wife": "wives",
+    "wolf": "wolves",
+    "big": "bigger biggest",
+    "busy": "busier busiest",
+    "cheap": "cheaper cheapest",
+    "cold": "colder coldest",
+    "easy": "easier easiest",
+    "fast": "faster fastest",
+    "happy": "happier happiest",
+    "heavy": "heavier heaviest",
+    "hot": "hotter hottest",
+    "large": "larger largest",
+    "long": "longer longest",
+    "new": "newer newest",
+    "nice": "nicer nicest",
+    "old": "older oldest elder eldest",
+    "pretty": "prettier prettiest",
+    "quiet": "quieter quietest",
+    "short": "shorter shortest",
+    "small": "smaller smallest",
+    "strong": "stronger strongest",
+    "tall": "taller tallest",
+    "thin": "thinner thinnest",
+    "young": "younger youngest",
+
 }
 
 IRREGULAR_FAMILIES = {
@@ -269,6 +310,13 @@ IRREGULAR_FAMILIES = {
     "tooth": "teeth",
     "foot": "feet",
     "mouse": "mice",
+    "person": "people persons",
+    "goose": "geese",
+    "ox": "oxen",
+    "good": "better best",
+    "bad": "worse worst",
+    "far": "farther farthest further furthest",
+    "little": "less least",
 }
 
 # A form may have several plausible lemmas without context. Keep such forms
@@ -276,7 +324,7 @@ IRREGULAR_FAMILIES = {
 AMBIGUOUS = {"saw", "left", "found", "fell", "rose", "better", "best",
              "lives", "flies", "felt", "drunk", "meeting", "reading", "leaves", "thought", "lost",
              "writing", "being", "making", "shopping", "living", "meaning",
-             "building", "dress", "dresses", "painting", "crossing", "packing", "calling", "training", "promising", "surprising", "including", "lay", "bit", "shot", "fitting", "lighting", "hung", "news", "physics", "series", "species"}
+             "building", "dress", "dresses", "painting", "crossing", "packing", "calling", "training", "promising", "surprising", "including", "lay", "bit", "shot", "fitting", "lighting", "hung", "people", "less", "least", "further", "eldest", "elder", "news", "physics", "series", "species"}
 
 FAMILY_MAP = {
     form: lemma

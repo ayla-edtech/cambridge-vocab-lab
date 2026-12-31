@@ -86,6 +86,10 @@ Frequency is not an official CEFR level, exam requirement, or teaching-priority 
 
 已补充三态常见的动词，例如 break、broke、broken，覆盖第三人称单数和现在分词。像 lay 这样可能对应多个原词的形式会保留，便于教师复核。
 
+## 名词复数与比较等级
+
+已补充名词复数、形容词比较级和最高级。例如 knife、knives 以及 big、bigger、biggest。多义词形仍会保留原样，避免归并错误。
+
 ## Next steps
 
 - Expand word-form grouping and add optional stop-word filters
