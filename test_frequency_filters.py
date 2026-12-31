@@ -18,3 +18,8 @@ class FrequencyFilterTests(unittest.TestCase):
               {"word":"school","frequency":4,"reading_frequency":2,"listening_frequency":2}]
         self.assertEqual([x["word"] for x in filter_rows(rows,min_reading=2,min_listening=2)],["school"])
         self.assertEqual([x["word"] for x in filter_rows(rows,min_listening=3)],["park"])
+
+    def test_source_count_threshold_not_occurrence_count(self):
+        rows=[{"word":"book","frequency":10,"source_count":1},{"word":"park","frequency":3,"source_count":3}]
+        self.assertEqual([r["word"] for r in filter_rows(rows,min_sources=2)],["park"])
+        self.assertEqual(filter_rows(rows,min_frequency=4,min_sources=2),[])
