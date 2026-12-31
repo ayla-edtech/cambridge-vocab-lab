@@ -3,6 +3,10 @@ from learning_targets import TARGETS,parse_targets
 
 
 class LearningTargetTests(unittest.TestCase):
+    def test_chinese_separators_in_learning_targets(self):
+        self.assertEqual(parse_targets("recognition，listening；spelling、production"),tuple(sorted(TARGETS)))
+
+
     def test_supported_targets_are_independent(self):
         self.assertEqual(TARGETS["recognition"],"认读")
         self.assertEqual(TARGETS["listening"],"听辨")
