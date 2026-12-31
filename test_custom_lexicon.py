@@ -5,6 +5,10 @@ from custom_lexicon import Family, FIELDS
 
 
 class CustomLexiconTests(unittest.TestCase):
+    def test_curly_apostrophe_is_normalized(self):
+        self.assertEqual(Family.from_row({"lemma":"do", "forms":"DON’T"}), Family("do", ("don't",)))
+
+
     def test_example_schema(self):
         with Path("custom_families_example.csv").open(encoding="utf-8", newline="") as source:
             reader = csv.DictReader(source)

@@ -15,8 +15,8 @@ class Family:
 
     @classmethod
     def from_row(cls, row: dict[str, str]) -> Family:
-        lemma = row["lemma"].strip().lower()
-        forms = tuple(dict.fromkeys(row["forms"].lower().split()))
+        lemma = row["lemma"].strip().lower().replace("’", "'")
+        forms = tuple(dict.fromkeys(row["forms"].lower().replace("’", "'").split()))
         if not WORD.fullmatch(lemma) or not forms or any(not WORD.fullmatch(f) for f in forms):
             raise ValueError("原词和变形词形必须是英文单词，变形不能为空。")
         if lemma in forms:

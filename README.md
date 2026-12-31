@@ -110,7 +110,7 @@ python vocab_lab.py --reading examples/reading.txt --coverage -o coverage.csv
 教师可以参考 [词族表模板](custom_families_example.csv) 建立自己的词库。
 
 - 第一列填写原词，第二列填写变形，多个变形用空格分隔。
-- 每行表示一个词族。只填写确认过的词形，不要靠词尾直接推断。
+- 每行表示一个词族。只填写确认过的词形，不要靠词尾直接推断。弯撇号会统一为直撇号，便于匹配文本。
 
 使用自定义词族时，原有内置词库仍然生效，并且不会被修改。
 
