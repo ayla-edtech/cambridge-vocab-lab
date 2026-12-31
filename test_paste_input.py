@@ -49,3 +49,26 @@ class PasteInputTests(unittest.TestCase):
             self.assertNotEqual(duplicate.returncode,0)
             self.assertIn("重复",duplicate.stderr)
             self.assertFalse(out.exists())
+
+    def test_paste_uses_shared_context_and_grammar_pipeline_with_cleanup(self):
+        import os
+        with tempfile.TemporaryDirectory() as root:
+            root=Path(root)
+            out=root/"out.csv"
+            env={**os.environ,"TMPDIR":str(root),"TEMP":str(root),"TMP":str(root)}
+            cmd=[sys.executable,"vocab_lab.py","--paste","-o",str(out)]
+            text="Reading Part 1\nAn hour later, I bought a copy of a book.\n"
+            subprocess.run(cmd+["--clean-exam-text","--grammar-review"],input=text,text=True,
+                           check=True,capture_output=True,env=env)
+            with out.open(encoding="utf-8-sig",newline="") as f:
+                rows=list(csv.DictReader(f))
+            self.assertIn("An hour",[r["phrase"] for r in rows])
+            self.assertIn("a copy of",[r["phrase"] for r in rows])
+            self.assertFalse(list(root.glob("vocab_lab_*")))
+            subprocess.run(cmd+["--context","book"],input=text,text=True,check=True,capture_output=True,env=env)
+            with out.open(encoding="utf-8-sig",newline="") as f:
+                self.assertEqual(next(csv.DictReader(f))["source"],"pasted.txt")
+            self.assertFalse(list(root.glob("vocab_lab_*")))
+            failed=subprocess.run(cmd+["--context","two words"],input=text,text=True,capture_output=True,env=env)
+            self.assertNotEqual(failed.returncode,0)
+            self.assertFalse(list(root.glob("vocab_lab_*")))

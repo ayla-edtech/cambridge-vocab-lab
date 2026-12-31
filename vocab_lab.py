@@ -6,6 +6,7 @@ import csv
 import re
 import sys
 import tempfile
+from contextlib import ExitStack
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -177,6 +178,12 @@ def write_csv(
 
 
 def main() -> None:
+    # 无论分析成功或报错，粘贴文本的临时副本都立即清理。
+    with ExitStack() as resources:
+        run_cli(resources)
+
+
+def run_cli(resources) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sources", nargs="*", type=Path, help="Unclassified UTF-8 text files (legacy mode)")
     parser.add_argument("--paste",action="store_true",help="直接粘贴一份未分类文本，结束时关闭标准输入")
@@ -255,21 +262,21 @@ def main() -> None:
         if args.sources or args.reading or args.listening or args.source_metadata:
             parser.error("直接粘贴模式不能与文件输入或来源表同时使用。")
         try:
-            paste_directory=tempfile.TemporaryDirectory(prefix="vocab_lab_")
+            paste_directory=resources.enter_context(tempfile.TemporaryDirectory(prefix="vocab_lab_"))
             if args.paste_named:
                 for spec in args.paste_named:
                     skill,name=parse_named_text(spec)
                     print(f"请粘贴 {name}（{skill}），结束另起一行输入 ::END::",file=sys.stderr)
-                    path=materialize_text(paste_directory.name,name,read_pasted_block(sys.stdin))
+                    path=materialize_text(paste_directory,name,read_pasted_block(sys.stdin))
                     {"reading":args.reading,"listening":args.listening,"unclassified":args.sources}[skill].append(path)
             if args.paste:
-                args.sources=[materialize_text(paste_directory.name,"pasted.txt",read_pasted_text(sys.stdin))]
+                args.sources=[materialize_text(paste_directory,"pasted.txt",read_pasted_text(sys.stdin))]
             if args.paste_reading:
                 print("请粘贴阅读文本，结束另起一行输入 ::END::",file=sys.stderr)
-                args.reading=[materialize_text(paste_directory.name,"pasted_reading.txt",read_pasted_block(sys.stdin))]
+                args.reading=[materialize_text(paste_directory,"pasted_reading.txt",read_pasted_block(sys.stdin))]
             if args.paste_listening:
                 print("请粘贴听力文本，结束另起一行输入 ::END::",file=sys.stderr)
-                args.listening=[materialize_text(paste_directory.name,"pasted_listening.txt",read_pasted_block(sys.stdin))]
+                args.listening=[materialize_text(paste_directory,"pasted_listening.txt",read_pasted_block(sys.stdin))]
         except (OSError,ValueError) as error:
             parser.error(str(error))
     filter_keys=("min_frequency","min_reading","min_listening","min_sources","top")
