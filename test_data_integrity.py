@@ -9,6 +9,14 @@ from vocab_lab import analyze,tokenize
 
 
 class DataIntegrityTests(unittest.TestCase):
+    def test_lemma_normalization_is_idempotent(self):
+        for word in set(lemma.FAMILY_MAP)|set(lemma.AMBIGUOUS)|set(lemma.REGULAR_FAMILIES)|set(lemma.IRREGULAR_FAMILIES):
+            with self.subTest(word=word):
+                base=lemma.normalize(word)
+                self.assertEqual(lemma.normalize(base),base)
+                self.assertIn(word,lemma.known_forms(base))
+
+
     def test_dictionary_literals_have_no_duplicate_keys(self):
         tree=ast.parse(Path(lemma.__file__).read_text(encoding="utf-8"))
         found=set()
