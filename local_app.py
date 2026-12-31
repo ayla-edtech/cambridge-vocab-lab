@@ -90,7 +90,7 @@ def csv_bytes(rows,context=False):
     writer.writeheader()
     for row in rows:
         # 防止表格软件误把输入文本当成公式。
-        safe={key:("'"+value if isinstance(value,str) and value.startswith(("=","+","-","@")) else value)
+        safe={key:("'"+value if isinstance(value,str) and value.lstrip().startswith(("=","+","-","@")) or isinstance(value,str) and value.startswith(("\t","\r","\n")) else value)
               for key,value in row.items()}
         writer.writerow(safe)
     return out.getvalue().encode("utf-8-sig")

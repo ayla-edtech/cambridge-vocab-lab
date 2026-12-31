@@ -5,6 +5,14 @@ from local_app import make_server
 
 
 class LocalAppTests(unittest.TestCase):
+    def test_local_csv_protects_formula_after_leading_whitespace(self):
+        from local_app import csv_bytes
+        import csv,io
+        data=csv_bytes([{"word":"book","sources":"  =1+1"}])
+        row=next(csv.DictReader(io.StringIO(data.decode("utf-8-sig"))))
+        self.assertEqual(row["sources"],"'  =1+1")
+
+
     def test_form_search_can_select_reading_or_listening(self):
         from local_app import analyze_form,render_page
         params={"reading":"We walked.","listening":"I walk.","query":"walk","query_skill":"reading"}
