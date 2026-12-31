@@ -13,6 +13,7 @@ from context_search import search_context
 from contractions import contraction_frequency, contraction_occurrences
 from hyphenated import find_compounds, compound_frequency, compound_occurrences
 from text_filter import FilteredCorpus, parse_line_ranges
+from teaching_review import filter_frequency, parse_hidden_words
 
 WORD = re.compile(r"[A-Za-z]+(?:['’][A-Za-z]+)*")
 
@@ -177,6 +178,8 @@ def main() -> None:
     parser.add_argument("--exclude-instructions", action="store_true", help="排除常见独立考试说明")
     parser.add_argument("--exclude-lines", help="所有输入文本均排除所选行，如 2,5-7")
     parser.add_argument("--filter-audit", type=Path, help="另存排除内容审计表")
+    parser.add_argument("--hide-words", help="仅从普通词频表隐藏指定词，例如 a,an,the,of")
+    parser.add_argument("--raw-output", type=Path, help="隐藏词之前的完整统计表")
     parser.add_argument("--lemmatize", action="store_true", help="Merge known inflected word forms into base forms")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--search", metavar="WORD", help="Find observed spellings of one known word family")
@@ -202,6 +205,13 @@ def main() -> None:
     if args.filter_audit and (args.filter_audit.resolve() == output.resolve() or
         args.filter_audit.resolve() in {path.resolve() for path in all_paths + ([args.custom_families] if args.custom_families else [])}):
         parser.error("排除日志不能覆盖输入或其他输出。")
+    hidden_output = args.raw_output or output.with_name(output.stem + "_raw.csv")
+    if args.hide_words is not None or args.raw_output:
+        if args.search is not None or args.context is not None or args.coverage or args.export_custom_families or args.contractions or args.contraction_context or args.compounds or args.compound_context:
+            parser.error("隐藏词仅适用于普通词频表，不影响专项复习。")
+        if hidden_output.resolve() in {output.resolve(), *(path.resolve() for path in all_paths + ([args.custom_families] if args.custom_families else []))} or (
+                args.filter_audit and hidden_output.resolve() == args.filter_audit.resolve()):
+            parser.error("完整原始统计表不能覆盖输入或其他输出。")
     try:
         reader = None
         if args.clean_exam_text or args.exclude_instructions or args.exclude_lines or args.filter_audit:
@@ -271,6 +281,11 @@ def main() -> None:
             print(f"需复核的词形：{len(rows)}。已保存：{output}")
             return
         rows = analyze(args.sources, reading=args.reading, listening=args.listening, lemmatize=args.lemmatize, lexicon=lexicon, hyphen_mode=args.hyphen_mode, reader=reader)
+        if args.hide_words is not None or args.raw_output:
+            hidden = parse_hidden_words(args.hide_words or "")
+            write_csv(rows, hidden_output)
+            rows = filter_frequency(rows, hidden)
+            print(f"已保留完整统计：{hidden_output}")
         write_csv(rows, output)
     except (OSError, UnicodeError, ValueError) as error:
         parser.exit(1, f"{error}\n")

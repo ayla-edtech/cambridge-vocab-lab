@@ -213,3 +213,11 @@ python vocab_lab.py --reading examples/reading.txt --compound-context
 ```sh
 python vocab_lab.py --reading examples/reading.txt --clean-exam-text --exclude-instructions --filter-audit excluded.csv
 ```
+
+## 基础词筛选与重点复习
+
+教师可以自行选择要暂时隐藏的基础词，例如 a、an、the、of。此操作仅改变普通词频表的展示，完整统计会自动另存，原始频次不会丢失。
+
+```sh
+python vocab_lab.py --reading examples/reading.txt --hide-words a,an,the,of -o frequency.csv
+```

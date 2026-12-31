@@ -1,0 +1,30 @@
+import csv
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from teaching_review import filter_frequency, parse_hidden_words
+
+
+class TeachingReviewTests(unittest.TestCase):
+    def test_hide_words_preserves_complete_rows(self):
+        raw = [{"word":"a","frequency":3},{"word":"of","frequency":2},{"word":"book","frequency":1}]
+        selected = filter_frequency(raw, parse_hidden_words(" A, OF ; a"))
+        self.assertEqual(selected,[{"word":"book","frequency":1}])
+        self.assertEqual(raw[0]["frequency"],3)
+        self.assertEqual(len(raw),3)
+        selected[0]["frequency"]=10
+        self.assertEqual(raw[2]["frequency"],1)
+
+    def test_raw_output_and_filtered_frequency(self):
+        with tempfile.TemporaryDirectory() as root:
+            p,out=Path(root)/"sample.txt",Path(root)/"freq.csv"
+            p.write_text("A book, an apple, a cup of tea.",encoding="utf-8")
+            subprocess.run([sys.executable,"vocab_lab.py",str(p),"--hide-words","a,AN,of","-o",str(out)],check=True,capture_output=True)
+            def rows(path):
+                with path.open(encoding="utf-8-sig",newline="") as f:
+                    return {r["word"]:r for r in csv.DictReader(f)}
+            self.assertNotIn("a",rows(out))
+            self.assertEqual(rows(out.with_name("freq_raw.csv"))["a"]["frequency"],"2")
+            self.assertIn("of",rows(out.with_name("freq_raw.csv")))
