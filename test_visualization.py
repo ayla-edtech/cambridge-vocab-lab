@@ -13,3 +13,12 @@ class VisualizationTests(unittest.TestCase):
         self.assertEqual(frequency_chart([],top=3),"<p>常见词出现次数：没有数据。</p>")
         with self.assertRaises(ValueError):
             bar_chart("bad",[("x",-1)])
+
+    def test_skill_chart_uses_shared_scale(self):
+        from visualization import skill_chart
+        chart=skill_chart([{"word":"book","frequency":3,"reading_frequency":2,"listening_frequency":1}])
+        self.assertIn('width="480.00"',chart)
+        self.assertIn('width="240.00"',chart)
+        self.assertIn("阅读",chart)
+        self.assertIn("听力",chart)
+        self.assertIn("没有已分类数据",skill_chart([{"word":"a","frequency":1}]))

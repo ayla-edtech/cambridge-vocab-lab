@@ -28,3 +28,27 @@ def frequency_chart(rows, *, top=15):
         raise ValueError("图表词数必须是正整数。")
     ranked=sorted(rows,key=lambda row:(-row["frequency"],row["word"]))[:top]
     return bar_chart("常见词出现次数",[(r["word"],r["frequency"]) for r in ranked])
+
+
+def skill_chart(rows, *, top=12):
+    """阅读与听力采用同一横轴，方便比较原始出现次数。"""
+    if not isinstance(top,int) or top<1:
+        raise ValueError("图表词数必须是正整数。")
+    selected=sorted(rows,key=lambda r:(-r["frequency"],r["word"]))[:top]
+    if not selected or all(not(r.get("reading_frequency") or r.get("listening_frequency")) for r in selected):
+        return "<p>阅读与听力对比：没有已分类数据。</p>"
+    maximum=max(max(r["reading_frequency"],r["listening_frequency"]) for r in selected) or 1
+    height=80+50*len(selected)
+    parts=[f'<svg viewBox="0 0 800 {height}" role="img" aria-label="阅读与听力原始词频对比" xmlns="http://www.w3.org/2000/svg">',
+           '<text x="20" y="24" font-size="17">阅读与听力原始词频对比</text>',
+           '<text x="190" y="45" fill="#3478A5">阅读</text><text x="260" y="45" fill="#CC7139">听力</text>']
+    for index,row in enumerate(selected):
+        y=60+50*index
+        label=escape(str(row["word"]))
+        parts.append(f'<text x="12" y="{y+23}" font-size="13">{label}</text>')
+        for offset,key,color in ((0,"reading_frequency","#3478A5"),(19,"listening_frequency","#CC7139")):
+            value=row[key]
+            width=480*value/maximum
+            parts.append(f'<rect x="190" y="{y+offset}" width="{width:.2f}" height="15" rx="2" fill="{color}"><title>{label}：{value}次</title></rect>')
+            parts.append(f'<text x="{200+width:.2f}" y="{y+offset+12}" font-size="12">{value}</text>')
+    return "".join(parts)+"</svg>"
