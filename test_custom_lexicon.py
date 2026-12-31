@@ -5,6 +5,12 @@ from custom_lexicon import Family, FIELDS
 
 
 class CustomLexiconTests(unittest.TestCase):
+    def test_ambiguous_form_as_custom_base_requires_confirmation(self):
+        from custom_lexicon import CustomLexicon
+        with self.assertRaisesRegex(ValueError,"saw"):
+            CustomLexicon([Family("saw", ("sawed",))])
+
+
     def test_overridden_base_not_returned_by_old_family(self):
         from custom_lexicon import CustomLexicon
         lexicon=CustomLexicon([Family("saw", ("saws", "sawed"))],allow_overrides=True)

@@ -69,7 +69,9 @@ class CustomLexicon:
                     form != family.lemma and (form in REGULAR_FAMILIES or form in IRREGULAR_FAMILIES)
                 ):
                     self.conflicts.append(f"{form} → {family.lemma}（内置：{builtin or '原词或歧义词形'}）")
-        for base in bases:
+        for base in sorted(bases):
+            if base in AMBIGUOUS:
+                self.conflicts.append(f"{base}（内置歧义词形）")
             if base in FAMILY_MAP and FAMILY_MAP[base] != base:
                 self.conflicts.append(f"{base}（内置原词：{FAMILY_MAP[base]}）")
         if self.conflicts and not allow_overrides:
