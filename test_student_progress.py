@@ -5,6 +5,17 @@ from student_progress import ProgressStore
 
 
 class StudentProgressTests(unittest.TestCase):
+    def test_individualized_review_rejects_duplicate_word_rows(self):
+        import tempfile
+        from pathlib import Path
+        from student_progress import ProgressStore,individualized_review
+        with tempfile.TemporaryDirectory() as root:
+            store=ProgressStore(Path(root)/"progress.json")
+            row={"word":"book","frequency":2}
+            with self.assertRaisesRegex(ValueError,"重复"):
+                individualized_review([row,row],store,"S-001")
+
+
     def test_invalid_review_date_creates_no_student_record(self):
         import tempfile
         from pathlib import Path

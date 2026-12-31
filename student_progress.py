@@ -85,7 +85,18 @@ def individualized_review(rows,store,student_id,*,include_untracked=False):
     """从指定课程词频表筛出该匿名学生的待复习及未掌握词。"""
     validate_student_id(student_id)
     selected=[]
+    seen=set()
     for row in rows:
+        word=str(row["word"]).strip().lower()
+        if word in seen:
+            raise ValueError("复习词频表含重复词形。")
+        seen.add(word)
+        try:
+            frequency=int(row["frequency"])
+        except (ValueError,TypeError) as error:
+            raise ValueError("复习词频必须为非负整数。") from error
+        if frequency < 0 or isinstance(row["frequency"],(float,bool)):
+            raise ValueError("复习词频必须为非负整数。")
         status=store.status(student_id,str(row["word"]))
         if status in {"unmastered","review"} or (include_untracked and status=="untracked"):
             selected.append({**row,"student_id":student_id,"learning_status":status})
