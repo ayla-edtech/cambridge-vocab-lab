@@ -129,7 +129,9 @@ class VocabularyTests(unittest.TestCase):
     def test_nouns_and_adjective_degrees(self):
         for form, base in {"babies": "baby", "knives": "knife", "tomatoes": "tomato",
                            "geese": "goose", "bigger": "big", "busiest": "busy",
-                           "happier": "happy", "thinnest": "thin", "worst": "bad"}.items():
+                           "happier": "happy", "thinnest": "thin", "worst": "bad",
+                           "scarfs": "scarf", "scarves": "scarf", "roofs": "roof",
+                           "suitcases": "suitcase", "safest": "safe", "wider": "wide"}.items():
             self.assertEqual(normalize(form), base)
         for form in ("leaves", "lives", "better", "people", "further"):
             self.assertEqual(normalize(form), form)
