@@ -61,12 +61,16 @@ def skill_chart(rows, *, top=12):
 def word_form_chart(row):
     """展示一个原词下已实际观察到的各种变形频次。"""
     values=[]
+    seen=set()
     for entry in str(row.get("word_forms","")).split(";"):
         if not entry:
             continue
         form,separator,count=entry.rpartition(":")
         if not separator or not form or not count.isdecimal():
             raise ValueError("词形分布字段格式不正确。")
+        if form in seen:
+            raise ValueError("同一实际词形在分布字段中出现多次。")
+        seen.add(form)
         values.append((form,int(count)))
     if sum(count for _,count in values)!=row["frequency"]:
         raise ValueError("词形分布频次总和与原词频次不一致。")

@@ -3,6 +3,12 @@ from visualization import frequency_chart,bar_chart
 
 
 class VisualizationTests(unittest.TestCase):
+    def test_word_form_chart_rejects_duplicate_spelling(self):
+        from visualization import word_form_chart
+        with self.assertRaisesRegex(ValueError,"多次"):
+            word_form_chart({"word":"walk","frequency":3,"word_forms":"walk:1;walk:2"})
+
+
     def test_skill_chart_missing_column_defaults_to_zero(self):
         from visualization import skill_chart
         chart=skill_chart([{"word":"book","frequency":3,"reading_frequency":3}])
