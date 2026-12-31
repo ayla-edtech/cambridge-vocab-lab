@@ -38,7 +38,10 @@ def skill_chart(rows, *, top=12):
     selected=sorted(rows,key=lambda r:(-r["frequency"],r["word"]))[:top]
     if not selected or all(not(r.get("reading_frequency") or r.get("listening_frequency")) for r in selected):
         return "<p>阅读与听力对比：没有已分类数据。</p>"
-    maximum=max(max(r["reading_frequency"],r["listening_frequency"]) for r in selected) or 1
+    counts=[r.get(key,0) for r in selected for key in ("reading_frequency","listening_frequency")]
+    if any(type(value) is not int or value<0 for value in counts):
+        raise ValueError("技能词频必须为非负整数。")
+    maximum=max(counts) or 1
     height=80+50*len(selected)
     parts=[f'<svg viewBox="0 0 800 {height}" role="img" aria-label="阅读与听力原始词频对比" xmlns="http://www.w3.org/2000/svg">',
            '<text x="20" y="24" font-size="17">阅读与听力原始词频对比</text>',
@@ -48,7 +51,7 @@ def skill_chart(rows, *, top=12):
         label=escape(str(row["word"]))
         parts.append(f'<text x="12" y="{y+23}" font-size="13">{label}</text>')
         for offset,key,color in ((0,"reading_frequency","#3478A5"),(19,"listening_frequency","#CC7139")):
-            value=row[key]
+            value=row.get(key,0)
             width=480*value/maximum
             parts.append(f'<rect x="190" y="{y+offset}" width="{width:.2f}" height="15" rx="2" fill="{color}"><title>{label}：{value}次</title></rect>')
             parts.append(f'<text x="{200+width:.2f}" y="{y+offset+12}" font-size="12">{value}</text>')

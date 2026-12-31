@@ -3,6 +3,15 @@ from visualization import frequency_chart,bar_chart
 
 
 class VisualizationTests(unittest.TestCase):
+    def test_skill_chart_missing_column_defaults_to_zero(self):
+        from visualization import skill_chart
+        chart=skill_chart([{"word":"book","frequency":3,"reading_frequency":3}])
+        self.assertIn('width="480.00"',chart)
+        self.assertIn('width="0.00"',chart)
+        with self.assertRaises(ValueError):
+            skill_chart([{"word":"book","frequency":3,"reading_frequency":-1}])
+
+
     def test_chart_rejects_nonfinite_and_boolean_data(self):
         for value in (float("nan"),float("inf"),True):
             with self.assertRaises(ValueError):
