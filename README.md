@@ -305,3 +305,7 @@ python vocab_lab.py --source-metadata source_metadata_example.csv --source-searc
 python vocab_lab.py --reading examples/reading.txt --level-list level_annotations_example.csv --level-report
 python vocab_lab.py --reading examples/reading.txt --level-list level_annotations_example.csv --level-coverage
 ```
+
+## 词性标注
+
+同一个词可能有多个词性，如 book 可以是名词，也可以是动词。教师可以通过[词性模板](pos_annotations_example.csv)登记词性、义项与标注来源。
