@@ -5,6 +5,16 @@ from custom_lexicon import Family, FIELDS
 
 
 class CustomLexiconTests(unittest.TestCase):
+    def test_error_uses_physical_line_after_blank_and_multiline(self):
+        import tempfile
+        from custom_lexicon import load_families
+        with tempfile.TemporaryDirectory() as root:
+            path=Path(root)/"families.csv"
+            path.write_text('lemma,forms\n\ncamp,"camps\ncamped"\ninvalid word,form\n',encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"第 5 行"):
+                load_families(path)
+
+
     def test_curly_apostrophe_is_normalized(self):
         self.assertEqual(Family.from_row({"lemma":"do", "forms":"DON’T"}), Family("do", ("don't",)))
 

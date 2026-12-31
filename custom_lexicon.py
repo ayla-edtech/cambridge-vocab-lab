@@ -35,7 +35,8 @@ def load_families(path) -> list[Family]:
             raise ValueError("词族表必须包含 lemma,forms 两列表头。")
         result = []
         seen = set()
-        for line, row in enumerate(reader, 2):
+        for row in reader:
+            line = reader.line_num
             try:
                 if None in row or any(row.get(field) is None for field in FIELDS):
                     raise ValueError("列数不正确。")
