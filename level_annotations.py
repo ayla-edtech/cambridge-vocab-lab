@@ -38,7 +38,8 @@ def load_level_annotations(path):
         reader=csv.DictReader(f)
         if tuple(reader.fieldnames or ())!=FIELDS:
             raise ValueError("级别词表表头应为："+",".join(FIELDS))
-        for line,row in enumerate(reader,2):
+        for row in reader:
+            line=reader.line_num
             try:
                 if None in row or any(row.get(key) is None for key in FIELDS):
                     raise ValueError("字段数量不正确。")

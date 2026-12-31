@@ -1,10 +1,20 @@
 import csv
+import tempfile
 import unittest
 from pathlib import Path
 from level_annotations import FIELDS,LevelAnnotation
 
 
 class LevelAnnotationTests(unittest.TestCase):
+    def test_invalid_level_row_points_to_physical_line(self):
+        from level_annotations import load_level_annotations
+        with tempfile.TemporaryDirectory() as root:
+            p=Path(root)/"levels.csv"
+            p.write_text("word,level,sense,source\n\nbook,A9,书,教师\n",encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"第 3 行"):
+                load_level_annotations(p)
+
+
     def test_annotation_word_normalizes_typographic_hyphens(self):
         from level_annotations import LevelAnnotation
         self.assertEqual(LevelAnnotation.from_row({"word":"PART‑TIME","level":"B1","sense":"兼职","source":"教师"}).word,"part-time")
