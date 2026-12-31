@@ -18,7 +18,11 @@ FORM = """<p>可直接粘贴文本，或选择本地 UTF-8 文本文件将内容
 <textarea id="reading" name="reading" rows="7"></textarea>
 <label for="listening">听力文本</label><input type="file" accept=".txt,text/plain" data-target="listening">
 <textarea id="listening" name="listening" rows="7"></textarea>
-<button type="submit">分析文本</button></form>
+<fieldset><legend>分析选项</legend>
+<label><input type="checkbox" name="lemmatize" value="yes"> 归并已知变形词形</label>
+<label><input type="checkbox" name="merge" value="yes"> 整体统计连字符词</label>
+<label><input type="checkbox" name="clean" value="yes"> 清理题头、页码和题号</label>
+</fieldset><button type="submit">分析文本</button></form>
 <script>
 document.querySelectorAll("input[type=file]").forEach(input=>input.addEventListener("change", async ()=>{
 const file=input.files[0]; if(file) document.getElementById(input.dataset.target).value=(await file.text()).replace(/^\uFEFF/, "");
@@ -35,6 +39,24 @@ def parse_request(body):
     params=parse_qs(body.decode("utf-8"),keep_blank_values=True,max_num_fields=30)
     return {key:values[-1] for key,values in params.items()}
 
+
+
+def analyze_form(params):
+    """使用现有分析流程处理本地表单，结束时删除所有临时材料。"""
+    from tempfile import TemporaryDirectory
+    from paste_input import materialize_text
+    from vocab_lab import analyze
+    from text_filter import FilteredCorpus
+    with TemporaryDirectory(prefix="local_vocab_") as directory:
+        reading=params.get("reading","")
+        listening=params.get("listening","")
+        if not reading.strip() and not listening.strip():
+            raise ValueError("请提供阅读或听力文本。")
+        groups={"reading":[materialize_text(directory,"reading.txt",reading)] if reading.strip() else [],
+                "listening":[materialize_text(directory,"listening.txt",listening)] if listening.strip() else []}
+        reader=FilteredCorpus(remove_layout=True).read if params.get("clean")=="yes" else None
+        return analyze(**groups,reader=reader,lemmatize=params.get("lemmatize")=="yes",
+                       hyphen_mode="merge" if params.get("merge")=="yes" else "split")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -61,7 +83,8 @@ class Handler(BaseHTTPRequestHandler):
             if self.headers.get_content_type()!="application/x-www-form-urlencoded":
                 raise ValueError("输入格式不正确。")
             params=parse_request(self.rfile.read(length))
-            result=f"<p>已收到阅读 {len(params.get('reading',''))} 个字符，听力 {len(params.get('listening',''))} 个字符。</p>"
+            rows=analyze_form(params)
+            result=f"<p>已分析 {sum(row['frequency'] for row in rows)} 个实际词形，{len(rows)} 个不同词。</p>"
             self.send_html(render_page(result))
         except (ValueError,UnicodeError):
             self.send_html(render_page("<p>无法读取文本，请检查输入。</p>"),400)

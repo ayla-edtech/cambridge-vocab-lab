@@ -33,6 +33,15 @@ class LocalAppTests(unittest.TestCase):
                     self.assertIn('type="file"',html)
                 request=Request(base+"/analyze",data=urlencode({"reading":"Book","listening":"Park"}).encode())
                 with urlopen(request,timeout=5) as response:
-                    self.assertIn("已收到阅读 4 个字符，听力 4 个字符",response.read().decode("utf-8"))
+                    self.assertIn("已分析 2 个实际词形，2 个不同词",response.read().decode("utf-8"))
             finally:
                 server.shutdown();thread.join()
+
+    def test_form_options_use_existing_lexicon_and_filter(self):
+        from local_app import analyze_form
+        rows=analyze_form({"reading":"Reading Part 1\nwalk walked part-time",
+                           "listening":"walking","lemmatize":"yes","merge":"yes","clean":"yes"})
+        by_word={r["word"]:r for r in rows}
+        self.assertEqual(by_word["walk"]["frequency"],3)
+        self.assertIn("part-time",by_word)
+        self.assertNotIn("reading",by_word)
