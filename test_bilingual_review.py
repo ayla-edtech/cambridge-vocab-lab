@@ -5,6 +5,17 @@ from bilingual_review import Entry,FIELDS
 
 
 class BilingualReviewTests(unittest.TestCase):
+    def test_import_error_uses_physical_csv_line_number(self):
+        import tempfile
+        from pathlib import Path
+        from bilingual_review import load_bilingual_entries
+        with tempfile.TemporaryDirectory() as root:
+            p=Path(root)/"entry.csv"
+            p.write_text("word,chinese,pos,sense,source\n\nbook,,noun,书籍,教师\n",encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"第 3 行"):
+                load_bilingual_entries(p)
+
+
     def test_bilingual_entries_normalize_hyphen_variants(self):
         from bilingual_review import Entry
         item=Entry.from_row({"word":"part‑time","chinese":"兼职","pos":"adjective","sense":"兼职","source":"教师"})
