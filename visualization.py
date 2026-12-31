@@ -78,3 +78,29 @@ def coverage_chart(rows,annotations):
     labels={"A2":"A2","B1":"B1","B2":"B2","UNMARKED":"未标注"}
     values=[(labels[r["level"]],r["token_coverage_percent"]) for r in coverage]
     return bar_chart("教师级别标注覆盖率",values,unit="%",color="#8968AB") + "<p>同一词可属多个级别，覆盖率可能重叠，不能相加。</p>"
+
+
+def combined_report(rows, *, annotations=None, top=15):
+    """生成独立 HTML，无外部图片、字体、脚本或网络依赖。"""
+    total=sum(row["frequency"] for row in rows)
+    parts=['<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
+           '<title>英语词汇分析报告</title><style>body{font:16px system-ui,sans-serif;background:#f5f7fa;color:#213547;max-width:1000px;margin:auto;padding:20px}section{background:white;border-radius:12px;padding:18px;margin:15px 0}svg{width:100%;height:auto}h1,h2{line-height:1.3}p{line-height:1.6}</style>',
+           '<main><h1>英语词汇分析报告</h1>',
+           f'<p>实际出现次数：{total}；不同词汇：{len(rows)}。统计仅作教学参考。</p>',
+           '<section><h2>高频词</h2>',frequency_chart(rows,top=top),'</section>',
+           '<section><h2>阅读与听力</h2>',skill_chart(rows,top=top),'</section>',
+           '<section><h2>词形分布</h2>']
+    grouped=[r for r in sorted(rows,key=lambda r:(-r["frequency"],r["word"])) if ";" in str(r.get("word_forms",""))][:3]
+    parts.extend(word_form_chart(r) for r in grouped)
+    if not grouped:
+        parts.append("<p>没有多词形的归并结果。</p>")
+    parts.append("</section>")
+    if annotations is not None:
+        parts.extend(["<section><h2>词汇级别覆盖</h2>",coverage_chart(rows,annotations),"</section>"])
+    parts.append("</main></html>")
+    return "".join(parts)
+
+
+def write_report(rows,path,*,annotations=None,top=15):
+    from pathlib import Path
+    Path(path).write_text(combined_report(rows,annotations=annotations,top=top),encoding="utf-8")

@@ -41,3 +41,17 @@ class VisualizationTests(unittest.TestCase):
         self.assertIn("未标注",chart)
         self.assertIn("不能相加",chart)
         self.assertIn("没有语料数据",coverage_chart([],[]))
+
+    def test_offline_html_cli_includes_all_sections(self):
+        import tempfile,subprocess,sys
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as root:
+            p,out=Path(root)/"text.txt",Path(root)/"report.html"
+            p.write_text("visit visited museum",encoding="utf-8")
+            subprocess.run([sys.executable,"vocab_lab.py","--reading",str(p),"--lemmatize","--visual-report",
+                            "--visual-level-list","level_annotations_example.csv","-o",str(out)],check=True,capture_output=True)
+            html=out.read_text(encoding="utf-8")
+            for section in ("高频词","阅读与听力","词形分布","词汇级别覆盖","visited"):
+                self.assertIn(section,html)
+            self.assertNotIn("<script",html)
+            self.assertNotIn("http://",html.replace("http://www.w3.org/2000/svg",""))
