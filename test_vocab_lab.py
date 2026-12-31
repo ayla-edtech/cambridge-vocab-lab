@@ -99,6 +99,13 @@ class VocabularyTests(unittest.TestCase):
         }
         self.assertEqual({word: normalize(word) for word in expected}, expected)
 
+    def test_ket_classroom_regular_verbs(self):
+        for form, base in {"borrowed": "borrow", "brushes": "brush", "dropped": "drop",
+                           "tidied": "tidy", "worrying": "worry", "skated": "skate",
+                           "collected": "collect", "crosses": "cross"}.items():
+            self.assertEqual(normalize(form), base)
+        self.assertEqual(normalize("painting"), "painting")
+
     def test_ambiguous_and_unknown_forms_stay_intact(self):
         for word in ("saw", "left", "news", "physics", "lives", "flourishing", "series", "reading"):
             self.assertEqual(normalize(word), word)
