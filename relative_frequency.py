@@ -19,6 +19,8 @@ def document_totals(paths=None, *, reading=None, listening=None, reader=None, hy
 
 def per_thousand(count: int, total: int) -> float | None:
     """每千词出现次数；空语料无有效比例。"""
+    if type(count) is not int or type(total) is not int:
+        raise ValueError("词频和总词数必须是整数。")
     if total < 0 or count < 0 or count > total:
         raise ValueError("词频不能为负数或超过总词数。")
     return round(count * 1000 / total, 3) if total else None

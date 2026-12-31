@@ -5,6 +5,13 @@ from relative_frequency import document_totals
 
 
 class RelativeFrequencyTests(unittest.TestCase):
+    def test_per_thousand_rejects_fractional_or_boolean_counts(self):
+        from relative_frequency import per_thousand
+        for count,total in [(1.5,3),(1,3.5),(True,3)]:
+            with self.assertRaises(ValueError):
+                per_thousand(count,total)
+
+
     def test_document_totals_disambiguate_duplicate_names(self):
         with tempfile.TemporaryDirectory() as root:
             a,b=Path(root)/"a"/"same.txt",Path(root)/"b"/"same.txt"
