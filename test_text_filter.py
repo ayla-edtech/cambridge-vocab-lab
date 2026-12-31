@@ -3,6 +3,12 @@ from text_filter import filter_text
 
 
 class TextFilterTests(unittest.TestCase):
+    def test_heading_with_colon(self):
+        clean,rows=filter_text("Reading Part 2:\nTest 1：\nRead Test 2: it is useful.",remove_layout=True)
+        self.assertEqual([r.line for r in rows],[1,2])
+        self.assertIn("Read Test 2: it is useful.",clean)
+
+
     def test_fullwidth_question_markers(self):
         text="（１２）\n３．\n4、\nI read 4 books."
         clean,rows=filter_text(text)
