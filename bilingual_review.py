@@ -91,11 +91,18 @@ def self_test(rows, direction):
     if direction not in {"en-zh","zh-en"}:
         raise ValueError("自测方向应为 en-zh 或 zh-en。")
     questions,answers=[],[]
+    grouped={}
     for row in rows:
         if not row.get("chinese"):
             continue
-        number=len(questions)+1
         prompt,answer=(row["word"],row["chinese"]) if direction=="en-zh" else (row["chinese"],row["word"])
-        questions.append({"number":number,"prompt":prompt,"pos":row["pos"],"answer":""})
-        answers.append({"number":number,"answer":answer,"sense":row["sense"]})
+        pair=grouped.setdefault((prompt,row["pos"]),([],[]))
+        if answer not in pair[0]:
+            pair[0].append(answer)
+        if row["sense"] not in pair[1]:
+            pair[1].append(row["sense"])
+    for (prompt,pos),(valid_answers,senses) in grouped.items():
+        number=len(questions)+1
+        questions.append({"number":number,"prompt":prompt,"pos":pos,"answer":""})
+        answers.append({"number":number,"answer":" | ".join(valid_answers),"sense":" | ".join(senses)})
     return questions,answers

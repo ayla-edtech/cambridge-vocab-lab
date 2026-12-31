@@ -5,6 +5,15 @@ from bilingual_review import Entry,FIELDS
 
 
 class BilingualReviewTests(unittest.TestCase):
+    def test_same_prompt_with_multiple_valid_answers_is_one_question(self):
+        from bilingual_review import self_test
+        rows=[{"word":"book","chinese":"书","pos":"noun","sense":"书籍"},
+              {"word":"book","chinese":"册","pos":"noun","sense":"出版物"}]
+        q,a=self_test(rows,"en-zh")
+        self.assertEqual(len(q),1)
+        self.assertEqual(a[0]["answer"],"书 | 册")
+
+
     def test_duplicate_direct_bilingual_entries_are_not_repeated(self):
         from bilingual_review import Entry,bilingual_rows
         item=Entry("book","书","noun","书籍","教师")
