@@ -394,3 +394,7 @@ python student_progress.py mark S-001 book unmastered
 python student_progress.py summary S-001
 python student_progress.py review S-001 frequency.csv
 ```
+
+## 双语复习表
+
+教师可使用[英中词汇模板](bilingual_review_example.csv)登记英文、中文释义、词性、义项和来源。同一个词的不同含义可以分别填写，便于学生精准复习。
