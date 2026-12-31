@@ -75,3 +75,41 @@ def annotate_pos(rows, records):
                        "pos_details":json.dumps([asdict(item) for item in candidates],ensure_ascii=False),
                        "pos_status":"multiple" if len(labels)>1 else "single_candidate" if labels else "unmarked"})
     return output
+
+
+def context_pos_review(query, records, paths=None, *, reading=None,listening=None, reader=None,lexicon=None):
+    """按实际原句列出候选词性，留出教师确认栏。"""
+    from context_search import search_context
+    index=pos_index(records)
+    rows=search_context(query,paths,reading=reading,listening=listening,reader=reader,lexicon=lexicon)
+    for row in rows:
+        candidates=index.get(row["word_form"],()) or index.get(row["lemma"],())
+        row["pos_candidates"]=";".join(sorted({item.pos for item in candidates}))
+        row["confirmed_pos"]=""
+        row["confirmed_sense"]=""
+    return rows
+
+
+def apply_context_confirmations(rows, confirmations):
+    """按原始语境及位置核对教师确认，不将单个词义强制套用到其他句子。"""
+    keys=("source","skill","start","word_form","sentence")
+    def key(row):
+        return tuple(str(row[k]) for k in keys)
+    index={}
+    for row in rows:
+        k=key(row)
+        if k in index:
+            raise ValueError("语境定位重复，无法安全匹配教师确认。")
+        index[k]=dict(row)
+    seen=set()
+    for item in confirmations:
+        k=key(item)
+        if k not in index or k in seen:
+            raise ValueError("教师确认记录重复或与实际语境不匹配。")
+        seen.add(k)
+        pos=item.get("confirmed_pos","").strip().lower()
+        if pos and pos not in POS_LABELS:
+            raise ValueError("教师确认词性无效。")
+        index[k]["confirmed_pos"]=pos
+        index[k]["confirmed_sense"]=item.get("confirmed_sense","").strip()
+    return list(index.values())

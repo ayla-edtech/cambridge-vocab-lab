@@ -36,3 +36,19 @@ class POSAnnotationTests(unittest.TestCase):
         self.assertEqual(rows[0]["frequency"],5)
         self.assertEqual(rows[0]["pos_status"],"multiple")
         self.assertEqual(rows[1]["pos_status"],"unmarked")
+
+    def test_teacher_confirms_actual_context_independently(self):
+        import tempfile
+        from pos_annotations import context_pos_review,apply_context_confirmations
+        with tempfile.TemporaryDirectory() as root:
+            p=Path(root)/"reading.txt"
+            p.write_text("Read a book. Book a room.",encoding="utf-8")
+            records=[POSAnnotation("book","noun","书","教师"),POSAnnotation("book","verb","预订","教师")]
+            rows=context_pos_review("book",records,reading=[p])
+            self.assertEqual([r["pos_candidates"] for r in rows],["noun;verb"]*2)
+            confirmed=apply_context_confirmations(rows,[{**rows[0],"confirmed_pos":"noun","confirmed_sense":"书"},
+                                                       {**rows[1],"confirmed_pos":"verb","confirmed_sense":"预订"}])
+            self.assertEqual([r["confirmed_pos"] for r in confirmed],["noun","verb"])
+            self.assertEqual(rows[0]["confirmed_pos"],"")
+            with self.assertRaises(ValueError):
+                apply_context_confirmations(rows,[{**rows[0],"start":999,"confirmed_pos":"noun"}])
