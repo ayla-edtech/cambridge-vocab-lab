@@ -1,4 +1,4 @@
-"""Count English word forms and report the files in which they appear."""
+"""Count English word forms across reading, listening, or unclassified files."""
 from __future__ import annotations
 
 import argparse
@@ -15,17 +15,49 @@ def tokenize(text: str) -> list[str]:
     return [match.group(0).replace("’", "'").lower() for match in WORD.finditer(text)]
 
 
-def analyze(paths: list[Path]) -> list[dict[str, str | int]]:
+def analyze(
+    paths: list[Path] | None = None,
+    *,
+    reading: list[Path] | None = None,
+    listening: list[Path] | None = None,
+) -> list[dict[str, str | int]]:
+    """Count words overall and by skill. A file can belong to only one group."""
+    def unique(items: list[Path] | None) -> set[Path]:
+        return {path.resolve() for path in items or []}
+
+    groups = {
+        "unclassified": unique(paths),
+        "reading": unique(reading),
+        "listening": unique(listening),
+    }
+    if groups["unclassified"] and (groups["reading"] or groups["listening"]):
+        raise ValueError("Use either unclassified input files or reading/listening options, not both.")
+    if groups["reading"] & groups["listening"]:
+        raise ValueError("A file cannot be both reading and listening input.")
+
     totals: Counter[str] = Counter()
-    sources: dict[str, set[str]] = defaultdict(set)
-    for path in paths:
-        words = tokenize(path.read_text(encoding="utf-8-sig"))
-        totals.update(words)
-        for word in set(words):
-            sources[word].add(path.name)
+    by_skill: dict[str, Counter[str]] = {
+        "reading": Counter(),
+        "listening": Counter(),
+    }
+    source_paths: dict[str, set[Path]] = defaultdict(set)
+    for skill, group in groups.items():
+        for path in sorted(group):
+            words = tokenize(path.read_text(encoding="utf-8-sig"))
+            totals.update(words)
+            if skill in by_skill:
+                by_skill[skill].update(words)
+            for word in set(words):
+                source_paths[word].add(path)
     return [
-        {"word": word, "frequency": count, "source_count": len(sources[word]),
-         "sources": ";".join(sorted(sources[word]))}
+        {
+            "word": word,
+            "frequency": count,
+            "reading_frequency": by_skill["reading"][word],
+            "listening_frequency": by_skill["listening"][word],
+            "source_count": len(source_paths[word]),
+            "sources": ";".join(sorted(path.name for path in source_paths[word])),
+        }
         for word, count in sorted(totals.items(), key=lambda item: (-item[1], item[0]))
     ]
 
@@ -33,23 +65,27 @@ def analyze(paths: list[Path]) -> list[dict[str, str | int]]:
 def write_csv(rows: list[dict[str, str | int]], path: Path) -> None:
     """Write an Excel-friendly UTF-8 CSV."""
     with path.open("w", encoding="utf-8-sig", newline="") as file:
-        writer = csv.DictWriter(file, fieldnames=["word", "frequency", "source_count", "sources"])
+        writer = csv.DictWriter(file, fieldnames=["word", "frequency", "reading_frequency", "listening_frequency", "source_count", "sources"])
         writer.writeheader()
         writer.writerows(rows)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("sources", nargs="+", type=Path, help="UTF-8 text files")
+    parser.add_argument("sources", nargs="*", type=Path, help="Unclassified UTF-8 text files (legacy mode)")
+    parser.add_argument("--reading", nargs="+", action="extend", type=Path, default=[], help="Reading text files")
+    parser.add_argument("--listening", nargs="+", action="extend", type=Path, default=[], help="Listening transcript files")
     parser.add_argument("-o", "--output", type=Path, default=Path("frequency.csv"))
     args = parser.parse_args()
-    paths = list(dict.fromkeys(path.resolve() for path in args.sources))
-    if args.output.resolve() in paths:
+    all_paths = args.sources + args.reading + args.listening
+    if not all_paths:
+        parser.error("Provide at least one text file.")
+    if args.output.resolve() in {path.resolve() for path in all_paths}:
         parser.error("The output must not overwrite an input.")
     try:
-        rows = analyze(paths)
+        rows = analyze(args.sources, reading=args.reading, listening=args.listening)
         write_csv(rows, args.output)
-    except (OSError, UnicodeError) as error:
+    except (OSError, UnicodeError, ValueError) as error:
         parser.exit(1, f"{error}\n")
     print(f"Unique word forms: {len(rows)}. Saved: {args.output}")
 
