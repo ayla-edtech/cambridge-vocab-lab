@@ -290,3 +290,5 @@ python vocab_lab.py --source-metadata source_metadata_example.csv --source-searc
 教师可使用[词汇级别模板](level_annotations_example.csv)记录单词的 A2、B1 或 B2 教学级别，并注明义项及信息来源。模板仅作原创演示，不是剑桥官方考试词表。
 
 教师可导入自己整理、有使用权限的词表。程序核查字段、级别和来源，并拒绝完全重复的记录；不联网抓取或默认附带受保护的试题词表。
+
+同一个词可能涉及多个词义和多个学习级别。程序保留每项标注的级别、义项和来源，而不复制词频行或增加实际出现次数。

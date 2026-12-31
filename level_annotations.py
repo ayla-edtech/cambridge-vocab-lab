@@ -49,3 +49,26 @@ def load_level_annotations(path):
             except ValueError as error:
                 raise ValueError(f"级别词表第 {line} 行：{error}") from error
     return records
+
+
+def annotation_index(records):
+    """保留一个词的多个级别、义项和来源。"""
+    from collections import defaultdict
+    result=defaultdict(list)
+    for record in records:
+        result[record.word].append(record)
+    return {word:tuple(sorted(items,key=lambda x:(x.level,x.sense,x.source))) for word,items in result.items()}
+
+
+def annotate_frequency(rows, records):
+    """不拆重复词频行，将多项标注保留于独立字段。"""
+    import json
+    from dataclasses import asdict
+    indexed=annotation_index(records)
+    result=[]
+    for row in rows:
+        annotations=indexed.get(row["word"],())
+        result.append({**row,"levels":";".join(sorted({a.level for a in annotations})),
+                       "level_annotations":json.dumps([asdict(a) for a in annotations],ensure_ascii=False),
+                       "level_status":"teacher_annotated" if annotations else "unmarked"})
+    return result

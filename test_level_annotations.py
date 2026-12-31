@@ -33,3 +33,15 @@ class LevelAnnotationTests(unittest.TestCase):
             p.write_text(header+"visit,A2,参观,\n",encoding="utf-8")
             with self.assertRaisesRegex(ValueError,"来源"):
                 load_level_annotations(p)
+
+    def test_multiple_levels_and_senses_preserved_not_double_counted(self):
+        import json
+        from level_annotations import annotate_frequency
+        records=[LevelAnnotation("visit","A2","参观","教师甲"),
+                 LevelAnnotation("visit","B1","访问","教师乙"),
+                 LevelAnnotation("visit","B1","拜访","教师甲")]
+        rows=annotate_frequency([{"word":"visit","frequency":5},{"word":"unknown","frequency":1}],records)
+        self.assertEqual(rows[0]["levels"],"A2;B1")
+        self.assertEqual(len(json.loads(rows[0]["level_annotations"])),3)
+        self.assertEqual(rows[0]["frequency"],5)
+        self.assertEqual(rows[1]["level_status"],"unmarked")
