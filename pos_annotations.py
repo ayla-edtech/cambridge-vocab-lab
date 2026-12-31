@@ -85,7 +85,9 @@ def context_pos_review(query, records, paths=None, *, reading=None,listening=Non
     index=pos_index(records)
     rows=search_context(query,paths,reading=reading,listening=listening,reader=reader,lexicon=lexicon)
     for row in rows:
-        candidates=index.get(row["word_form"],()) or index.get(row["lemma"],())
+        candidates=index.get(row["word_form"],())
+        if not candidates and row["match_status"] != "ambiguous":
+            candidates=index.get(row["lemma"],())
         row["pos_candidates"]=";".join(sorted({item.pos for item in candidates}))
         row["confirmed_pos"]=""
         row["confirmed_sense"]=""

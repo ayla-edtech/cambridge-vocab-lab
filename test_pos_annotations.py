@@ -6,6 +6,16 @@ from pos_annotations import POSAnnotation,POS_FIELDS,POS_LABELS
 
 
 class POSAnnotationTests(unittest.TestCase):
+    def test_ambiguous_form_does_not_inherit_base_pos(self):
+        from pos_annotations import POSAnnotation,context_pos_review
+        with tempfile.TemporaryDirectory() as root:
+            p=Path(root)/"text.txt"
+            p.write_text("I saw a tree.",encoding="utf-8")
+            row=context_pos_review("see",[POSAnnotation("see","verb","看","教师")],paths=[p])[0]
+            self.assertEqual(row["match_status"],"ambiguous")
+            self.assertEqual(row["pos_candidates"],"")
+
+
     def test_pos_index_deduplicates_direct_api_records(self):
         from pos_annotations import POSAnnotation,pos_index
         item=POSAnnotation("book","noun","书","教师")
