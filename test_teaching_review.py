@@ -8,6 +8,19 @@ from teaching_review import filter_frequency, parse_hidden_words
 
 
 class TeachingReviewTests(unittest.TestCase):
+    def test_priority_uses_actual_forms_despite_custom_mapping(self):
+        with tempfile.TemporaryDirectory() as root:
+            root=Path(root)
+            p,lex,out=root/"text.txt",root/"words.csv",root/"frequency.csv"
+            p.write_text("An apple. A book of stories.",encoding="utf-8")
+            lex.write_text("lemma,forms\narticle,a an\n",encoding="utf-8")
+            subprocess.run([sys.executable,"vocab_lab.py",str(p),"--custom-families",str(lex),"--lemmatize","--hide-words","a,an","-o",str(out)],check=True,capture_output=True)
+            with out.with_name("frequency_priority.csv").open(encoding="utf-8-sig",newline="") as f:
+                rows={row["word"]:row for row in csv.DictReader(f)}
+            self.assertEqual(rows["a"]["frequency"],"1")
+            self.assertEqual(rows["an"]["frequency"],"1")
+
+
     def test_chinese_separators_in_hidden_words(self):
         self.assertEqual(parse_hidden_words("A，an；the、of"),{"a","an","the","of"})
 

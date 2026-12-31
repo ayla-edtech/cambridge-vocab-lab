@@ -571,7 +571,7 @@ def run_cli(resources) -> None:
             return
         rows = analyze(args.sources, reading=args.reading, listening=args.listening, lemmatize=args.lemmatize, lexicon=lexicon, hyphen_mode=args.hyphen_mode, reader=reader)
         if args.hide_words is not None or args.priority_output:
-            write_csv(protected_frequency(rows), priority_output,
+            write_csv(protected_frequency(analyze(args.sources, reading=args.reading, listening=args.listening, reader=reader, hyphen_mode=args.hyphen_mode)), priority_output,
                       fieldnames=FREQUENCY_FIELDS + ["teaching_level","teaching_focus"])
             print(f"已保留重点基础词表：{priority_output}")
         if args.hide_words is not None or args.raw_output or threshold_active:
