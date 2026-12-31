@@ -112,6 +112,7 @@ def contraction_frequency(paths=None, *, reading=None, listening=None, reader=No
     return [{"word_form": word, "frequency": count,
              "reading_frequency": skills[word, "reading"],
              "listening_frequency": skills[word, "listening"],
+             "unclassified_frequency": skills[word, "unclassified"],
              "candidates": " | ".join(expansion_candidates(word)),
              "status": contraction_status(word)}
             for word, count in sorted(totals.items(), key=lambda pair: (-pair[1], pair[0]))]

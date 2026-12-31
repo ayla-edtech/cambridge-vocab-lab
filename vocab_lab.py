@@ -534,7 +534,7 @@ def run_cli(resources) -> None:
                           "sentence_index", "sentence", "start", "end"]
             else:
                 rows = contraction_frequency(args.sources, reading=args.reading, listening=args.listening, reader=reader)
-                fields = ["word_form", "frequency", "reading_frequency", "listening_frequency", "candidates", "status"]
+                fields = ["word_form", "frequency", "reading_frequency", "listening_frequency", "unclassified_frequency", "candidates", "status"]
             write_csv(rows, output, fieldnames=fields)
             print(f"已保存缩略形式表：{output}")
             return

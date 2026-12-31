@@ -3,6 +3,18 @@ from contractions import expansion_candidates
 
 
 class ContractionTests(unittest.TestCase):
+    def test_unclassified_frequency_is_visible(self):
+        import tempfile
+        from pathlib import Path
+        from contractions import contraction_frequency
+        with tempfile.TemporaryDirectory() as root:
+            p=Path(root)/"sample.txt"
+            p.write_text("I'm here. I'm ready.",encoding="utf-8")
+            row=contraction_frequency([p])[0]
+            self.assertEqual(row["unclassified_frequency"],2)
+            self.assertEqual(row["frequency"],2)
+
+
     def test_crlf_original_offsets(self):
         import tempfile
         from pathlib import Path
