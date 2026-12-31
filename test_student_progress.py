@@ -45,3 +45,18 @@ class StudentProgressTests(unittest.TestCase):
             self.assertEqual([r["word"] for r in individualized_review(rows,store,"S-001")],["park","school"])
             self.assertEqual([r["word"] for r in individualized_review(rows,store,"S-002")],["book"])
             self.assertIn("newword",[r["word"] for r in individualized_review(rows,store,"S-001",include_untracked=True)])
+
+    def test_review_history_and_progress_summary(self):
+        with tempfile.TemporaryDirectory() as root:
+            store=ProgressStore(Path(root)/"records.json")
+            store.set_status("S-001","book","unmastered",review_date="2026-11-01")
+            store.set_status("S-001","book","mastered",review_date="2026-11-03")
+            store.set_status("S-001","school","review",review_date="2026-11-03")
+            summary=store.summary("S-001")
+            self.assertEqual(summary["mastered_percent"],50)
+            self.assertEqual(summary["review_events"],3)
+            self.assertEqual(store.data["S-001"]["book"]["last_review"],"2026-11-03")
+            self.assertEqual([r["status"] for r in store.data["S-001"]["book"]["history"]],["unmastered","mastered"])
+            self.assertIsNone(store.summary("S-002")["mastered_percent"])
+            with self.assertRaises(ValueError):
+                store.set_status("S-001","book","review",review_date="2026-11-01")

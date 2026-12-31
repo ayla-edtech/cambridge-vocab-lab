@@ -37,17 +37,41 @@ class ProgressStore:
         validate_student_id(student_id)
         self.data.setdefault(student_id,{})
 
-    def set_status(self,student_id,word,status):
+    def set_status(self,student_id,word,status,*,review_date=None):
         validate_student_id(student_id)
         word=word.strip().lower()
         if not WORD.fullmatch(word) or status not in STATUSES:
             raise ValueError("词形或学习状态无效。")
         self.add_student(student_id)
-        self.data[student_id][word]={"status":status}
+        from datetime import date
+        review_date=review_date or date.today().isoformat()
+        try:
+            parsed=date.fromisoformat(review_date)
+            if parsed.isoformat()!=review_date:
+                raise ValueError("日期格式不正确。")
+        except ValueError as error:
+            raise ValueError("复习日期应为 YYYY-MM-DD。") from error
+        previous=self.data[student_id].get(word,{})
+        history=[*previous.get("history",[])]
+        if history and review_date<history[-1]["date"]:
+            raise ValueError("复习日期不能早于上一条记录。")
+        history.append({"date":review_date,"status":status})
+        self.data[student_id][word]={"status":status,"last_review":review_date,"history":history}
 
     def status(self,student_id,word):
         validate_student_id(student_id)
         return self.data.get(student_id,{}).get(word.strip().lower(),{}).get("status","untracked")
+
+    def summary(self,student_id):
+        from collections import Counter
+        validate_student_id(student_id)
+        records=self.data.get(student_id,{})
+        counts=Counter(row["status"] for row in records.values())
+        tracked=len(records)
+        return {"student_id":student_id,"tracked":tracked,"mastered":counts["mastered"],
+                "unmastered":counts["unmastered"],"review":counts["review"],
+                "mastered_percent":round(counts["mastered"]*100/tracked,2) if tracked else None,
+                "review_events":sum(len(row.get("history",[])) for row in records.values())}
 
 
 STATUSES={"mastered":"已掌握","unmastered":"未掌握","review":"待复习"}
