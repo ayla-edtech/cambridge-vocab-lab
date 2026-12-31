@@ -15,3 +15,18 @@ class ContextSearchTests(unittest.TestCase):
     def test_empty_and_quoted_sentence(self):
         self.assertEqual(split_sentences(" \n\n"), [])
         self.assertEqual([r.text for r in split_sentences('She said "Go!" He left.')], ['She said "Go!"', 'He left.'])
+
+    def test_search_context_only_observed_forms(self):
+        import tempfile
+        from pathlib import Path
+        from context_search import search_context
+        with tempfile.TemporaryDirectory() as root:
+            p = Path(root) / "reading.txt"
+            text = "We walked home.\nThey WALK to school. Walkers arrived."
+            p.write_text(text, encoding="utf-8")
+            matches = search_context("walked", reading=[p])
+            self.assertEqual([r["word_form"] for r in matches], ["walked", "walk"])
+            self.assertEqual([r["sentence"] for r in matches], ["We walked home.", "They WALK to school."])
+            self.assertEqual([r["line"] for r in matches], [1, 2])
+            self.assertEqual([text[r["start"]:r["end"]] for r in matches], ["walked", "WALK"])
+            self.assertEqual(matches[0]["skill"], "reading")

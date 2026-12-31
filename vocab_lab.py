@@ -18,15 +18,8 @@ def tokenize(text: str) -> list[str]:
     return [match.group(0).replace("’", "'").lower() for match in WORD.finditer(text)]
 
 
-def analyze(
-    paths: list[Path] | None = None,
-    *,
-    reading: list[Path] | None = None,
-    listening: list[Path] | None = None,
-    lemmatize: bool = False,
-    lexicon: CustomLexicon | None = None,
-) -> list[dict[str, str | int]]:
-    """Count words by skill, optionally grouping known inflected word forms."""
+def input_groups(paths=None, *, reading=None, listening=None):
+    """验证输入分类，并按真实路径去重。"""
     def unique(items: list[Path] | None) -> set[Path]:
         return {path.resolve() for path in items or []}
 
@@ -39,6 +32,19 @@ def analyze(
         raise ValueError("Use either unclassified input files or reading/listening options, not both.")
     if groups["reading"] & groups["listening"]:
         raise ValueError("A file cannot be both reading and listening input.")
+    return groups
+
+
+def analyze(
+    paths: list[Path] | None = None,
+    *,
+    reading: list[Path] | None = None,
+    listening: list[Path] | None = None,
+    lemmatize: bool = False,
+    lexicon: CustomLexicon | None = None,
+) -> list[dict[str, str | int]]:
+    """Count words by skill, optionally grouping known inflected word forms."""
+    groups = input_groups(paths, reading=reading, listening=listening)
 
     totals: Counter[str] = Counter()
     by_skill: dict[str, Counter[str]] = {
