@@ -5,6 +5,16 @@ from relative_frequency import document_totals
 
 
 class RelativeFrequencyTests(unittest.TestCase):
+    def test_skill_difference_rounded_only_after_subtraction(self):
+        from relative_frequency import corpus_comparison
+        with tempfile.TemporaryDirectory() as root:
+            a,b=Path(root)/"a.txt",Path(root)/"b.txt"
+            a.write_text("book x x",encoding="utf-8")
+            b.write_text("book y y y y y",encoding="utf-8")
+            row=next(r for r in corpus_comparison(reading=[a],listening=[b]) if r["word"]=="book")
+            self.assertEqual(row["reading_minus_listening"],166.667)
+
+
     def test_short_threshold_requires_positive_integer(self):
         from relative_frequency import sample_status
         for threshold in (0,True,1.5):

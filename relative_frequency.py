@@ -62,6 +62,8 @@ def corpus_comparison(paths=None, *, reading=None, listening=None, reader=None,
                    hyphen_mode=hyphen_mode, lemmatize=lemmatize, lexicon=lexicon)
     result = relative_rows(rows, docs)
     for row in result:
-        r,l = row["reading_per_1000"], row["listening_per_1000"]
-        row["reading_minus_listening"] = round(r-l,3) if r is not None and l is not None else None
+        r,l = row["reading_tokens"], row["listening_tokens"]
+        row["reading_minus_listening"] = round(
+            1000*(row["reading_frequency"]/r-row["listening_frequency"]/l),3
+        ) if r and l else None
     return result
