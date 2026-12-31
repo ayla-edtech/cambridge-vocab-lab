@@ -3,6 +3,18 @@ from context_search import split_sentences
 
 
 class ContextSearchTests(unittest.TestCase):
+    def test_file_context_keeps_crlf_offsets(self):
+        import tempfile
+        from pathlib import Path
+        from context_search import search_context
+        with tempfile.TemporaryDirectory() as root:
+            path=Path(root)/"example.txt"
+            text="First.\r\nWe walked."
+            path.write_bytes(text.encode("utf-8"))
+            row=search_context("walk",[path])[0]
+            self.assertEqual(text[row["start"]:row["end"]],"walked")
+
+
     def test_mixed_line_endings_and_chinese_punctuation(self):
         text="Hello!\r\nNext.\rThird。 Fourth！"
         rows=split_sentences(text)

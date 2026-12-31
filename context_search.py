@@ -43,6 +43,12 @@ def split_sentences(text: str) -> list[Sentence]:
     return result
 
 
+def read_original(path):
+    """按 UTF-8 读取，不改变原文换行符。"""
+    with path.open(encoding="utf-8-sig", newline="") as source:
+        return source.read()
+
+
 def search_context(query, paths=None, *, reading=None, listening=None, lexicon=None,
                    skills=None, include_ambiguous=True, reader=None):
     """查询原词在原文中每个实际出现的位置及对应句子。"""
@@ -64,7 +70,7 @@ def search_context(query, paths=None, *, reading=None, listening=None, lexicon=N
         if skill not in allowed:
             continue
         for path in sorted(paths):
-            content = reader(path) if reader else path.read_text(encoding="utf-8-sig")
+            content = reader(path) if reader else read_original(path)
             for sentence in split_sentences(content):
                 for match in WORD.finditer(sentence.text):
                     form = match.group().lower().replace("’", "'")
