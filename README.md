@@ -253,3 +253,12 @@ python vocab_lab.py --reading examples/reading.txt --grammar-review -o grammar_r
 ### 空材料与短文本
 
 当材料没有可统计词汇时，相对词频为空而非零；不足 100 词时会标注短文本提示。短文本中的每千词频次容易被少数出现放大，教师比较时需要留意。
+
+### 导出语料对比
+
+相对词频表同时保留实际次数、总词数、阅读及听力的每千词频次与差值。可单独导出各文件的总词数，以核对比较的分母。
+
+```sh
+python vocab_lab.py --reading examples/reading.txt --listening examples/listening.txt --relative-frequency
+python vocab_lab.py --reading examples/reading.txt --listening examples/listening.txt --document-totals
+```

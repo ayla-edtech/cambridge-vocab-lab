@@ -43,3 +43,18 @@ def relative_rows(rows, documents):
                     "listening_per_1000":per_thousand(row.get("listening_frequency",0),listening)}
         result.append(enriched)
     return result
+
+
+def corpus_comparison(paths=None, *, reading=None, listening=None, reader=None,
+                      hyphen_mode="split", lemmatize=False, lexicon=None):
+    """用相同清理与分词规则比较阅读、听力和整体词频。"""
+    from vocab_lab import analyze
+    docs = document_totals(paths, reading=reading, listening=listening,
+                           reader=reader, hyphen_mode=hyphen_mode)
+    rows = analyze(paths, reading=reading, listening=listening, reader=reader,
+                   hyphen_mode=hyphen_mode, lemmatize=lemmatize, lexicon=lexicon)
+    result = relative_rows(rows, docs)
+    for row in result:
+        r,l = row["reading_per_1000"], row["listening_per_1000"]
+        row["reading_minus_listening"] = round(r-l,3) if r is not None and l is not None else None
+    return result

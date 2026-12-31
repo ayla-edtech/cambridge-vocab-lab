@@ -45,3 +45,23 @@ class RelativeFrequencyTests(unittest.TestCase):
         self.assertEqual(result["listening_status"],"empty")
         self.assertIsNone(result["listening_per_1000"])
         self.assertEqual(relative_rows([],[]),[])
+
+    def test_comparison_export_uses_filtered_denominators(self):
+        import csv, subprocess, sys
+        with tempfile.TemporaryDirectory() as root:
+            r,l,out=[Path(root)/f for f in ("read.txt","listen.txt","out.csv")]
+            r.write_text("Reading Part 1\nbook book words words",encoding="utf-8")
+            l.write_text("book word",encoding="utf-8")
+            cmd=[sys.executable,"vocab_lab.py","--reading",str(r),"--listening",str(l),
+                 "--clean-exam-text","-o",str(out)]
+            subprocess.run(cmd+["--relative-frequency"],check=True,capture_output=True)
+            with out.open(encoding="utf-8-sig",newline="") as f:
+                rows={x["word"]:x for x in csv.DictReader(f)}
+            self.assertEqual(rows["book"]["corpus_tokens"],"6")
+            self.assertEqual(rows["book"]["reading_per_1000"],"500.0")
+            self.assertEqual(rows["book"]["listening_per_1000"],"500.0")
+            self.assertEqual(rows["book"]["reading_minus_listening"],"0.0")
+            subprocess.run(cmd+["--document-totals"],check=True,capture_output=True)
+            with out.open(encoding="utf-8-sig",newline="") as f:
+                rows=list(csv.DictReader(f))
+            self.assertEqual([r["token_count"] for r in rows],["4","2"])
