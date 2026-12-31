@@ -6,6 +6,12 @@ from level_annotations import FIELDS,LevelAnnotation
 
 
 class LevelAnnotationTests(unittest.TestCase):
+    def test_level_filter_strips_input_whitespace(self):
+        from level_annotations import filter_levels
+        row={"word":"visit","levels":"A2;B1"}
+        self.assertEqual(filter_levels([row],[" a2 "]),[row])
+
+
     def test_duplicate_records_from_direct_api_do_not_duplicate_annotations(self):
         from level_annotations import LevelAnnotation,annotation_index
         entry=LevelAnnotation("book","A2","书","教师")
