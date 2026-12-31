@@ -14,6 +14,7 @@ button{background:#28668d;color:white;border:0;padding:10px 16px;border-radius:6
 
 
 FORM = """<p>可直接粘贴文本，或选择本地 UTF-8 文本文件将内容填入对应文本框。</p>
+<p id="file-error" class="error" role="status" aria-live="polite"></p>
 <form method="post" action="/analyze">
 <label for="reading">阅读文本</label><input type="file" accept=".txt,text/plain" data-target="reading">
 <textarea id="reading" name="reading" rows="7"></textarea>
@@ -30,7 +31,13 @@ FORM = """<p>可直接粘贴文本，或选择本地 UTF-8 文本文件将内容
 <button type="submit">分析文本</button><button type="submit" name="format" value="csv">导出 CSV</button></form>
 <script>
 document.querySelectorAll("input[type=file]").forEach(input=>input.addEventListener("change", async ()=>{
-const file=input.files[0]; if(file) document.getElementById(input.dataset.target).value=(await file.text()).replace(/^\uFEFF/, "");
+const file=input.files[0], error=document.getElementById("file-error");
+if(!file) return;
+try{
+const decoded=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());
+document.getElementById(input.dataset.target).value=decoded.replace(/^\uFEFF/, "");
+error.textContent="";
+}catch(e){error.textContent="无法读取此文件，请另存为 UTF-8 文本后再试。";}
 }));
 </script>"""
 

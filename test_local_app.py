@@ -5,6 +5,14 @@ from local_app import make_server
 
 
 class LocalAppTests(unittest.TestCase):
+    def test_file_picker_has_utf8_validation_and_visible_error(self):
+        from local_app import render_page
+        page=render_page()
+        self.assertIn('TextDecoder("utf-8",{fatal:true})',page)
+        self.assertIn('id="file-error"',page)
+        self.assertIn("另存为 UTF-8",page)
+
+
     def test_local_server_rejects_unexpected_host_header(self):
         from urllib.request import Request
         from urllib.error import HTTPError
