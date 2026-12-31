@@ -51,3 +51,18 @@ class SourceMetadataTests(unittest.TestCase):
             rows=part_frequency(records,lemmatize=True)
             self.assertEqual([(r["part"],r["word"],r["frequency"],r["source_count"]) for r in rows],
                              [("1","book",3,2),("2","book",1,1)])
+
+    def test_source_search_precise_metadata_and_wordforms(self):
+        from source_metadata import source_word_context
+        import tempfile
+        with tempfile.TemporaryDirectory() as root:
+            a,b=[Path(root)/f for f in ("a.txt","b.txt")]
+            a.write_text("We visited a park.",encoding="utf-8")
+            b.write_text("They visit a park.",encoding="utf-8")
+            records={a:SourceMetadata(a,"A2","Demo","1","2","reading"),
+                     b:SourceMetadata(b,"B1","Demo","2","2","listening")}
+            rows=source_word_context("visit",records,level="KET")
+            self.assertEqual([(r["level"],r["test"],r["part"],r["word_form"]) for r in rows],
+                             [("A2","1","2","visited")])
+            self.assertEqual(rows[0]["sentence"],"We visited a park.")
+            self.assertEqual(len(source_word_context("visit",records,part="2")),2)

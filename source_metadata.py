@@ -74,3 +74,22 @@ def part_frequency(records, *, reader=None, lemmatize=False, lexicon=None, hyphe
             rows.append({**dict(zip(FIELDS[1:],group)), "word":word,"frequency":count,
                          "source_count":len(sources[group,word])})
     return rows
+
+
+def source_word_context(query, records, *, reader=None, lexicon=None, level=None, paper=None, test=None, part=None):
+    """按原词搜索分级来源，并将实际词形与原句定位到试卷的 Part。"""
+    from context_search import search_context
+    if level:
+        level = LEVELS.get(level.upper())
+        if not level:
+            raise ValueError("考试级别无效。")
+    rows=[]
+    for path, record in sorted(records.items(),key=lambda item:str(item[0])):
+        if any(value is not None and getattr(record,key)!=value
+               for key,value in (("level",level),("paper",paper),("test",test),("part",part))):
+            continue
+        inputs = {"reading":[path]} if record.skill=="reading" else {"listening":[path]} if record.skill=="listening" else {"paths":[path]}
+        for row in search_context(query,reader=reader,lexicon=lexicon,**inputs):
+            rows.append({**row,"level":record.level,"paper":record.paper,
+                         "test":record.test,"part":record.part})
+    return rows
