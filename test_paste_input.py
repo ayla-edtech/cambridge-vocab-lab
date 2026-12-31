@@ -7,6 +7,14 @@ from pathlib import Path
 
 
 class PasteInputTests(unittest.TestCase):
+    def test_materialized_paste_preserves_crlf_bytes(self):
+        from paste_input import materialize_text
+        import tempfile
+        with tempfile.TemporaryDirectory() as root:
+            text="First.\r\nSecond."
+            self.assertEqual(materialize_text(root,"sample.txt",text).read_bytes(),text.encode("utf-8"))
+
+
     def test_paste_cli_uses_standard_frequency(self):
         with tempfile.TemporaryDirectory() as root:
             out=Path(root)/"out.csv"

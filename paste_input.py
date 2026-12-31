@@ -21,7 +21,8 @@ def materialize_text(directory, name, text):
     path=Path(directory)/name
     if path.exists():
         raise ValueError(f"文本名称重复：{name}")
-    path.write_text(text,encoding="utf-8")
+    with path.open("w",encoding="utf-8",newline="") as output:
+        output.write(text)
     return path
 
 
