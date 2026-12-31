@@ -30,3 +30,16 @@ class ContextSearchTests(unittest.TestCase):
             self.assertEqual([r["line"] for r in matches], [1, 2])
             self.assertEqual([text[r["start"]:r["end"]] for r in matches], ["walked", "WALK"])
             self.assertEqual(matches[0]["skill"], "reading")
+
+    def test_highlight_preserves_case_and_repeated_occurrences(self):
+        import tempfile
+        from pathlib import Path
+        from context_search import search_context, highlight_context
+        with tempfile.TemporaryDirectory() as root:
+            p = Path(root) / "text.txt"
+            p.write_text("Walk, then walk!", encoding="utf-8")
+            rows = search_context("walk", [p])
+            self.assertEqual(rows[0]["highlighted_sentence"], "【Walk】, then walk!")
+            self.assertEqual(rows[1]["highlighted_sentence"], "Walk, then 【walk】!")
+            self.assertEqual(highlight_context(rows[1], "[", "]"), "Walk, then [walk]!")
+            self.assertEqual(rows[0]["sentence"], "Walk, then walk!")

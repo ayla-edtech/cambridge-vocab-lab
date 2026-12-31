@@ -76,4 +76,16 @@ def search_context(query, paths=None, *, reading=None, listening=None, lexicon=N
                             "end": sentence.start + match.end(),
                             "sentence_start": sentence.start,
                         })
+    for row in rows:
+        row["highlighted_sentence"] = highlight_context(row)
     return rows
+
+
+def highlight_context(row: dict, opening: str = "【", closing: str = "】") -> str:
+    """在当前命中词形两侧加标记，不修改原文。"""
+    sentence = row["sentence"]
+    start = row["start"] - row["sentence_start"]
+    end = row["end"] - row["sentence_start"]
+    if not 0 <= start < end <= len(sentence):
+        raise ValueError("词形的原文位置无效。")
+    return sentence[:start] + opening + sentence[start:end] + closing + sentence[end:]
