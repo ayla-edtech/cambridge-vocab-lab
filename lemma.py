@@ -96,6 +96,9 @@ REGULAR_FAMILIES = {
     "tidy": "tidies tidied tidying",
     "turn": "turns turned turning",
     "worry": "worries worried worrying",
+    "rain": "rains rained raining",
+    "snow": "snows snowed snowing",
+    "water": "waters watered watering",
     # PET（B1）课堂常用动词；不是官方考试词表。
     "achieve": "achieves achieved achieving",
     "admit": "admits admitted admitting",

@@ -102,7 +102,8 @@ class VocabularyTests(unittest.TestCase):
     def test_ket_classroom_regular_verbs(self):
         for form, base in {"borrowed": "borrow", "brushes": "brush", "dropped": "drop",
                            "tidied": "tidy", "worrying": "worry", "skated": "skate",
-                           "collected": "collect", "crosses": "cross"}.items():
+                           "collected": "collect", "crosses": "cross",
+                           "rained": "rain", "snowing": "snow", "watered": "water"}.items():
             self.assertEqual(normalize(form), base)
         self.assertEqual(normalize("painting"), "painting")
 
