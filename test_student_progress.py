@@ -5,6 +5,17 @@ from student_progress import ProgressStore
 
 
 class StudentProgressTests(unittest.TestCase):
+    def test_loading_non_anonymous_keys_is_rejected(self):
+        import tempfile,json
+        from pathlib import Path
+        from student_progress import ProgressStore
+        with tempfile.TemporaryDirectory() as root:
+            p=Path(root)/"progress.json"
+            p.write_text(json.dumps({"real-name":{}}),encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"匿名编号"):
+                ProgressStore(p)
+
+
     def test_anonymous_records_local_only(self):
         with tempfile.TemporaryDirectory() as root:
             p=Path(root)/"private"/"records.json"

@@ -24,6 +24,10 @@ class ProgressStore:
             self.data=json.loads(self.path.read_text(encoding="utf-8"))
             if not isinstance(self.data,dict):
                 raise ValueError("本地记录格式无效。")
+            for student_id, records in self.data.items():
+                validate_student_id(student_id)
+                if not isinstance(records,dict):
+                    raise ValueError("匿名学生的词汇记录格式无效。")
         else:
             self.data={}
 
