@@ -51,3 +51,15 @@ class ProgressStore:
 
 
 STATUSES={"mastered":"已掌握","unmastered":"未掌握","review":"待复习"}
+
+
+def individualized_review(rows,store,student_id,*,include_untracked=False):
+    """从指定课程词频表筛出该匿名学生的待复习及未掌握词。"""
+    validate_student_id(student_id)
+    selected=[]
+    for row in rows:
+        status=store.status(student_id,str(row["word"]))
+        if status in {"unmastered","review"} or (include_untracked and status=="untracked"):
+            selected.append({**row,"student_id":student_id,"learning_status":status})
+    priorities={"unmastered":0,"review":1,"untracked":2}
+    return sorted(selected,key=lambda row:(priorities[row["learning_status"]],-int(row["frequency"]),str(row["word"])))

@@ -31,3 +31,17 @@ class StudentProgressTests(unittest.TestCase):
             self.assertEqual(saved.status("S-001","unknown"),"untracked")
             with self.assertRaises(ValueError):
                 saved.set_status("S-001","book","guess")
+
+    def test_personalized_review_uses_only_selected_student(self):
+        from student_progress import individualized_review
+        with tempfile.TemporaryDirectory() as root:
+            store=ProgressStore(Path(root)/"records.json")
+            store.set_status("S-001","book","mastered")
+            store.set_status("S-001","park","unmastered")
+            store.set_status("S-001","school","review")
+            store.set_status("S-002","book","unmastered")
+            rows=[{"word":"book","frequency":5},{"word":"park","frequency":2},
+                  {"word":"school","frequency":6},{"word":"newword","frequency":4}]
+            self.assertEqual([r["word"] for r in individualized_review(rows,store,"S-001")],["park","school"])
+            self.assertEqual([r["word"] for r in individualized_review(rows,store,"S-002")],["book"])
+            self.assertIn("newword",[r["word"] for r in individualized_review(rows,store,"S-001",include_untracked=True)])
