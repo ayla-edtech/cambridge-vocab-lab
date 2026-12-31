@@ -33,7 +33,8 @@ class LearningTarget:
 
     @classmethod
     def from_row(cls,row):
-        word=row["word"].strip().lower()
+        from hyphenated import normalize_compound
+        word=normalize_compound(row["word"].strip())
         source=row["source"].strip()
         if not WORD.fullmatch(word) or not source:
             raise ValueError("掌握目标需要英文原词和教师标注来源。")
