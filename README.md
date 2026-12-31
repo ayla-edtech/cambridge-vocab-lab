@@ -147,3 +147,7 @@ python vocab_lab.py --custom-families custom_families_example.csv --export-custo
 ```sh
 python vocab_lab.py --reading examples/reading.txt --listening examples/listening.txt --context visit -o context.csv
 ```
+
+## 英语缩略形式
+
+缩略形式在听力中尤其值得关注。词库已记录常见否定形式，例如 don't、do not 以及 won't、will not，方便教师解释原文中的实际拼写。
