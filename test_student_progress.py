@@ -5,6 +5,17 @@ from student_progress import ProgressStore
 
 
 class StudentProgressTests(unittest.TestCase):
+    def test_invalid_review_date_creates_no_student_record(self):
+        import tempfile
+        from pathlib import Path
+        from student_progress import ProgressStore
+        with tempfile.TemporaryDirectory() as root:
+            store=ProgressStore(Path(root)/"progress.json")
+            with self.assertRaises(ValueError):
+                store.set_status("S-001","book","mastered",review_date="2026-02-30")
+            self.assertEqual(store.data,{})
+
+
     def test_loading_non_anonymous_keys_is_rejected(self):
         import tempfile,json
         from pathlib import Path

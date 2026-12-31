@@ -46,7 +46,6 @@ class ProgressStore:
         word=word.strip().lower()
         if not WORD.fullmatch(word) or status not in STATUSES:
             raise ValueError("词形或学习状态无效。")
-        self.add_student(student_id)
         from datetime import date
         review_date=review_date or date.today().isoformat()
         try:
@@ -55,11 +54,12 @@ class ProgressStore:
                 raise ValueError("日期格式不正确。")
         except ValueError as error:
             raise ValueError("复习日期应为 YYYY-MM-DD。") from error
-        previous=self.data[student_id].get(word,{})
+        previous=self.data.get(student_id,{}).get(word,{})
         history=[*previous.get("history",[])]
         if history and review_date<history[-1]["date"]:
             raise ValueError("复习日期不能早于上一条记录。")
         history.append({"date":review_date,"status":status})
+        self.add_student(student_id)
         self.data[student_id][word]={"status":status,"last_review":review_date,"history":history}
 
     def status(self,student_id,word):
