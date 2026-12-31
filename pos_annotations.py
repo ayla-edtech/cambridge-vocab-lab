@@ -52,3 +52,26 @@ def load_pos_annotations(path):
             except ValueError as error:
                 raise ValueError(f"词性表第 {line} 行：{error}") from error
     return records
+
+
+def pos_index(records):
+    from collections import defaultdict
+    result=defaultdict(list)
+    for item in records:
+        result[item.word].append(item)
+    return {word:tuple(sorted(items,key=lambda x:(x.pos,x.sense,x.source))) for word,items in result.items()}
+
+
+def annotate_pos(rows, records):
+    """只添加词性候选；不把多词性的实际次数分别重复计算。"""
+    import json
+    from dataclasses import asdict
+    index=pos_index(records)
+    output=[]
+    for row in rows:
+        candidates=index.get(row["word"],())
+        labels=sorted({item.pos for item in candidates})
+        output.append({**row,"pos_candidates":";".join(labels),
+                       "pos_details":json.dumps([asdict(item) for item in candidates],ensure_ascii=False),
+                       "pos_status":"multiple" if len(labels)>1 else "single_candidate" if labels else "unmarked"})
+    return output

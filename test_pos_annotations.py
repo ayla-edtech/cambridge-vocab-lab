@@ -27,3 +27,12 @@ class POSAnnotationTests(unittest.TestCase):
             p.write_text(header+row+row,encoding="utf-8")
             with self.assertRaisesRegex(ValueError,"第 3 行"):
                 load_pos_annotations(p)
+
+    def test_candidate_pos_kept_in_one_frequency_row(self):
+        from pos_annotations import annotate_pos
+        records=[POSAnnotation("book","noun","书","教师"),POSAnnotation("book","verb","预订","教师")]
+        rows=annotate_pos([{"word":"book","frequency":5},{"word":"newword","frequency":1}],records)
+        self.assertEqual(rows[0]["pos_candidates"],"noun;verb")
+        self.assertEqual(rows[0]["frequency"],5)
+        self.assertEqual(rows[0]["pos_status"],"multiple")
+        self.assertEqual(rows[1]["pos_status"],"unmarked")

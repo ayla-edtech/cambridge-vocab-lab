@@ -311,3 +311,5 @@ python vocab_lab.py --reading examples/reading.txt --level-list level_annotation
 同一个词可能有多个词性，如 book 可以是名词，也可以是动词。教师可以通过[词性模板](pos_annotations_example.csv)登记词性、义项与标注来源。
 
 教师可用自己的词性标注表补充课程需要的词汇。导入时会检查词性名称、来源和重复记录，并提示错误行。
+
+当某词存在多个候选词性时，词频表保留完整候选和义项。即使一个词对应名词和动词，实际词频也只计一次。
