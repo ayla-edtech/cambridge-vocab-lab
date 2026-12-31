@@ -32,3 +32,16 @@ class RelativeFrequencyTests(unittest.TestCase):
         self.assertEqual(result["reading_per_1000"],20.0)
         self.assertEqual(result["listening_per_1000"],50.0)
         self.assertEqual(result["per_1000"],25.0)
+
+    def test_empty_and_short_texts_are_flagged(self):
+        from relative_frequency import sample_status, relative_rows, per_thousand
+        self.assertEqual(sample_status(0),"empty")
+        self.assertIsNone(per_thousand(0,0))
+        self.assertEqual(sample_status(99),"short")
+        self.assertEqual(sample_status(100),"available")
+        result=relative_rows([{"word":"book","frequency":1,"reading_frequency":1,"listening_frequency":0}],
+                             [{"skill":"reading","token_count":5}])[0]
+        self.assertEqual(result["reading_status"],"short")
+        self.assertEqual(result["listening_status"],"empty")
+        self.assertIsNone(result["listening_per_1000"])
+        self.assertEqual(relative_rows([],[]),[])

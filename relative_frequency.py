@@ -21,6 +21,13 @@ def per_thousand(count: int, total: int) -> float | None:
     return round(count * 1000 / total, 3) if total else None
 
 
+def sample_status(tokens: int, *, short_threshold: int = 100) -> str:
+    """不足一百词的语料标为短文提示；不是统计显著性检验。"""
+    if tokens < 0 or short_threshold < 1:
+        raise ValueError("词数或短文阈值无效。")
+    return "empty" if tokens == 0 else "short" if tokens < short_threshold else "available"
+
+
 def relative_rows(rows, documents):
     """为完整词频表增加总语料词数及每千词频次。"""
     total = sum(row["token_count"] for row in documents)
@@ -29,7 +36,9 @@ def relative_rows(rows, documents):
     result = []
     for row in rows:
         enriched = {**row,"corpus_tokens":total,"per_1000":per_thousand(row["frequency"],total),
+                    "corpus_status":sample_status(total),
                     "reading_tokens":reading,"listening_tokens":listening,
+                    "reading_status":sample_status(reading),"listening_status":sample_status(listening),
                     "reading_per_1000":per_thousand(row.get("reading_frequency",0),reading),
                     "listening_per_1000":per_thousand(row.get("listening_frequency",0),listening)}
         result.append(enriched)
