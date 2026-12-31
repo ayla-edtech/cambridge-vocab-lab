@@ -12,7 +12,7 @@ class ContractionTests(unittest.TestCase):
 
     def test_subject_and_auxiliary(self):
         for word, expansion in {"I’m": "i am", "WE’RE": "we are", "they'll": "they will",
-                                "you've": "you have", "let's": "let us"}.items():
+                                "you've": "you have", "let's": "let us", "there'll":"there will", "who'll":"who will"}.items():
             self.assertEqual(expansion_candidates(word), (expansion,))
         self.assertEqual(expansion_candidates("cat's"), ())
 

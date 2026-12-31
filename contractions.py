@@ -46,6 +46,10 @@ SUBJECT_AUXILIARY = {
     "we'll": ("we will",),
     "they'll": ("they will",),
     "that'll": ("that will",),
+    "there'll": ("there will",),
+    "who'll": ("who will",),
+    "where'll": ("where will",),
+    "who've": ("who have",),
     "let's": ("let us",),
 }
 
