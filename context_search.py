@@ -53,7 +53,7 @@ def search_context(query, paths=None, *, reading=None, listening=None, lexicon=N
                    skills=None, include_ambiguous=True, reader=None):
     """查询原词在原文中每个实际出现的位置及对应句子。"""
     from vocab_lab import WORD, input_groups
-    from lemma import normalize, known_forms
+    from lemma import normalize, known_forms, coverage_status
 
     query = query.strip().lower().replace("’", "'")
     if not WORD.fullmatch(query):
@@ -62,6 +62,7 @@ def search_context(query, paths=None, *, reading=None, listening=None, lexicon=N
     forms_for = lexicon.known_forms if lexicon else known_forms
     base = norm(query)
     candidates = forms_for(base)
+    coverage = lexicon.coverage_status if lexicon else coverage_status
     rows = []
     allowed = set(skills) if skills is not None else {"reading", "listening", "unclassified"}
     if not allowed <= {"reading", "listening", "unclassified"}:
@@ -75,7 +76,7 @@ def search_context(query, paths=None, *, reading=None, listening=None, lexicon=N
                 for match in WORD.finditer(sentence.text):
                     form = match.group().lower().replace("’", "'")
                     if form in candidates:
-                        status = "base" if form == base else "known" if norm(form) == base else "ambiguous"
+                        status = "ambiguous" if coverage(form) == "ambiguous" else "base" if form == base else "known" if norm(form) == base else "ambiguous"
                         if status == "ambiguous" and not include_ambiguous:
                             continue
                         rows.append({

@@ -3,6 +3,17 @@ from context_search import split_sentences
 
 
 class ContextSearchTests(unittest.TestCase):
+    def test_ambiguous_direct_query_respects_confirmed_only(self):
+        import tempfile
+        from pathlib import Path
+        from context_search import search_context
+        with tempfile.TemporaryDirectory() as root:
+            p=Path(root)/"test.txt"
+            p.write_text("Saw it.",encoding="utf-8")
+            self.assertEqual(search_context("saw",[p])[0]["match_status"],"ambiguous")
+            self.assertEqual(search_context("saw",[p],include_ambiguous=False),[])
+
+
     def test_highlight_rejects_wrong_but_in_range_offset(self):
         from context_search import highlight_context
         with self.assertRaisesRegex(ValueError,"不匹配"):
