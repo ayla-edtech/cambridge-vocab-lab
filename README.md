@@ -2,6 +2,8 @@
 
 A small, dependency-free prototype for teachers who want to count and compare English vocabulary across teaching materials, including practice for A2 Key and B1 Preliminary.
 
+**New to word families?** Read the bilingual [Language Guide / 英语语言知识指南](LANGUAGE_GUIDE.md) for the linguistic concepts, teaching value and limits of the analyzer.
+
 ## Start
 
 Python 3.10 or later. No packages or account required.
