@@ -193,3 +193,7 @@ python vocab_lab.py --reading examples/reading.txt --hyphen-mode merge
 python vocab_lab.py --reading examples/reading.txt --compounds
 python vocab_lab.py --reading examples/reading.txt --compound-context
 ```
+
+## 考试文本清理
+
+独占一行的题号不属于学习词汇。清理规则可以标记这类行，而不会去掉正文中的数字或移动原文位置。
