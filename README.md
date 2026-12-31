@@ -437,3 +437,7 @@ python vocab_lab.py --paste-reading --paste-listening
 ```sh
 python vocab_lab.py --paste-named reading:练习一 --paste-named reading:练习二
 ```
+
+### 粘贴检查
+
+如果文本没有英文内容、含异常控制字符，或与之前粘贴内容重复，程序会提醒重新检查。重复内容不会在用户不知情的情况下被当成两份语料计数。

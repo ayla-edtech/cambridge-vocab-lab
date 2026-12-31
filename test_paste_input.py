@@ -36,3 +36,16 @@ class PasteInputTests(unittest.TestCase):
                 rows={r["word"]:r for r in csv.DictReader(f)}
             self.assertEqual(rows["a"]["source_count"],"2")
             self.assertEqual(set(rows["a"]["sources"].split(";")),{"练习一.txt","练习二.txt"})
+
+    def test_empty_and_duplicate_inputs_rejected(self):
+        with tempfile.TemporaryDirectory() as root:
+            out=Path(root)/"out.csv"
+            base=[sys.executable,"vocab_lab.py","-o",str(out)]
+            for text in ("  \n","纯中文","a\x00b"):
+                failed=subprocess.run(base+["--paste"],input=text,text=True,capture_output=True)
+                self.assertNotEqual(failed.returncode,0)
+            duplicate=subprocess.run(base+["--paste-named","reading:A","--paste-named","reading:B"],
+                                     input="A book.\n::END::\na  BOOK.\n::END::\n",text=True,capture_output=True)
+            self.assertNotEqual(duplicate.returncode,0)
+            self.assertIn("重复",duplicate.stderr)
+            self.assertFalse(out.exists())
