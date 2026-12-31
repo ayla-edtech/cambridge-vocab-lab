@@ -16,6 +16,7 @@ def parse_targets(value):
 
 
 TARGET_FIELDS=("word","targets","source")
+DETAILED_TARGET_FIELDS=TARGET_FIELDS+("form","pos","sense")
 
 
 @dataclass(frozen=True)
@@ -23,6 +24,9 @@ class LearningTarget:
     word:str
     targets:tuple[str,...]
     source:str
+    form:str=""
+    pos:str=""
+    sense:str=""
 
     @classmethod
     def from_row(cls,row):
@@ -30,7 +34,13 @@ class LearningTarget:
         source=row["source"].strip()
         if not WORD.fullmatch(word) or not source:
             raise ValueError("掌握目标需要英文原词和教师标注来源。")
-        return cls(word,parse_targets(row["targets"]),source)
+        form=row.get("form","").strip().lower()
+        pos=row.get("pos","").strip().lower()
+        sense=row.get("sense","").strip()
+        from pos_annotations import POS_LABELS
+        if (form and not WORD.fullmatch(form)) or (pos and pos not in POS_LABELS):
+            raise ValueError("具体词形或词性字段无效。")
+        return cls(word,parse_targets(row["targets"]),source,form,pos,sense)
 
 
 def load_targets(path):
@@ -40,11 +50,12 @@ def load_targets(path):
     seen=set()
     with Path(path).open(encoding="utf-8-sig",newline="") as f:
         reader=csv.DictReader(f)
-        if tuple(reader.fieldnames or ()) != TARGET_FIELDS:
+        fields=tuple(reader.fieldnames or ())
+        if fields not in (TARGET_FIELDS,DETAILED_TARGET_FIELDS):
             raise ValueError("掌握要求表字段不正确。")
         for line,row in enumerate(reader,2):
             try:
-                if None in row or any(row.get(field) is None for field in TARGET_FIELDS):
+                if None in row or any(row.get(field) is None for field in fields):
                     raise ValueError("字段数量无效。")
                 item=LearningTarget.from_row(row)
                 if item in seen:
@@ -56,6 +67,10 @@ def load_targets(path):
     return rows
 
 
-def target_for_word(word, records):
+def target_for_word(word, records, *, form="",pos="",sense=""):
     """查询原词的明确教师标签，不依据词频直接推断。"""
-    return tuple(sorted({target for item in records if item.word==word.lower() for target in item.targets}))
+    return tuple(sorted({target for item in records if item.word==word.lower() and
+                         (not item.form or item.form==form.lower()) and
+                         (not item.pos or item.pos==pos.lower()) and
+                         (not item.sense or item.sense==sense)
+                         for target in item.targets}))

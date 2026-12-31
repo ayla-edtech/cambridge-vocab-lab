@@ -333,3 +333,7 @@ python vocab_lab.py --reading examples/reading.txt --pos-list pos_annotations_ex
 一个词在考试材料中出现，不一定要求学生能熟练写出。教师可以分别标记认读、听辨、拼写和主动表达的学习目标。这四种能力不自动互相替代。
 
 教师可以用[掌握要求模板](learning_targets_example.csv)为原词设置学习目标，并记录目标来源。未标注的词保持空白，不会根据出现次数推断学生必须掌握何种能力。
+
+### 细分到词形、词性与义项
+
+例如 book 作为动词表示“预订”时，可以单独设定主动表达目标；books 这一复数形式则可以设定拼写目标。教师可使用[详细掌握要求模板](learning_targets_detailed_example.csv)分别登记。
