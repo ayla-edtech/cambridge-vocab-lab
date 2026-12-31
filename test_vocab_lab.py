@@ -111,7 +111,8 @@ class VocabularyTests(unittest.TestCase):
         for form, base in {"applied": "apply", "admitting": "admit", "preferred": "prefer",
                            "organized": "organise", "organising": "organise",
                            "apologized": "apologise", "recommended": "recommend",
-                           "encouraging": "encourage"}.items():
+                           "encouraging": "encourage", "canceled": "cancel",
+                           "cancelled": "cancel", "labeling": "label", "labelled": "label", "practiced": "practise", "practising": "practise"}.items():
             self.assertEqual(normalize(form), base)
         self.assertEqual(normalize("training"), "training")
 
