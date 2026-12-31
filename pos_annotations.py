@@ -58,9 +58,9 @@ def load_pos_annotations(path):
 
 def pos_index(records):
     from collections import defaultdict
-    result=defaultdict(list)
+    result=defaultdict(set)
     for item in records:
-        result[item.word].append(item)
+        result[item.word].add(item)
     return {word:tuple(sorted(items,key=lambda x:(x.pos,x.sense,x.source))) for word,items in result.items()}
 
 

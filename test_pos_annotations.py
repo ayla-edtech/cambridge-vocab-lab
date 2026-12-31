@@ -6,6 +6,12 @@ from pos_annotations import POSAnnotation,POS_FIELDS,POS_LABELS
 
 
 class POSAnnotationTests(unittest.TestCase):
+    def test_pos_index_deduplicates_direct_api_records(self):
+        from pos_annotations import POSAnnotation,pos_index
+        item=POSAnnotation("book","noun","书","教师")
+        self.assertEqual(pos_index([item,item])["book"],(item,))
+
+
     def test_pos_import_error_points_to_actual_line(self):
         from pos_annotations import load_pos_annotations
         with tempfile.TemporaryDirectory() as root:
