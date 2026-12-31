@@ -35,7 +35,7 @@ def read_pasted_block(stream):
     """读取到独占一行的 ::END:: 或 EOF，保留资料原文换行。"""
     lines=[]
     for line in stream:
-        if line.rstrip("\r\n")=="::END::":
+        if line.strip()=="::END::":
             break
         lines.append(line)
     return "".join(lines)

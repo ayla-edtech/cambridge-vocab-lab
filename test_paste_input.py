@@ -7,6 +7,14 @@ from pathlib import Path
 
 
 class PasteInputTests(unittest.TestCase):
+    def test_block_delimiter_allows_surrounding_spaces(self):
+        from io import StringIO
+        from paste_input import read_pasted_block
+        stream=StringIO("First.\n  ::END::  \nSecond.\n")
+        self.assertEqual(read_pasted_block(stream),"First.\n")
+        self.assertEqual(read_pasted_block(stream),"Second.\n")
+
+
     def test_materialized_paste_preserves_crlf_bytes(self):
         from paste_input import materialize_text
         import tempfile
