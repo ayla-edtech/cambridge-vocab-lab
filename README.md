@@ -205,3 +205,11 @@ python vocab_lab.py --reading examples/reading.txt --compound-context
 ### 手动排除指定行
 
 不同资料的排版差异很大。教师还可以指定要排除的行号，例如第 2 行及第 5 至 7 行。程序会保留原文字符位置，方便之后追查。
+
+### 清理与排除日志
+
+清理功能可应用于普通统计和其他语境报告。日志记录文件名、行号、排除原因和实际内容，不修改输入文件。手动指定的行号会应用到所有输入文本。
+
+```sh
+python vocab_lab.py --reading examples/reading.txt --clean-exam-text --exclude-instructions --filter-audit excluded.csv
+```

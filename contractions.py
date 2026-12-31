@@ -67,7 +67,7 @@ def contraction_status(word: str) -> str:
     return "ambiguous" if len(candidates) > 1 else "known" if candidates else "unlisted"
 
 
-def contraction_occurrences(paths=None, *, reading=None, listening=None):
+def contraction_occurrences(paths=None, *, reading=None, listening=None, reader=None):
     """定位已收录缩略形式，保留原文拼写、语境及候选。"""
     from vocab_lab import WORD, input_groups
     from context_search import split_sentences
@@ -75,7 +75,7 @@ def contraction_occurrences(paths=None, *, reading=None, listening=None):
     rows = []
     for skill, members in input_groups(paths, reading=reading, listening=listening).items():
         for path in sorted(members):
-            for sentence in split_sentences(path.read_text(encoding="utf-8-sig")):
+            for sentence in split_sentences(reader(path) if reader else path.read_text(encoding="utf-8-sig")):
                 for match in WORD.finditer(sentence.text):
                     original = match.group()
                     candidates = expansion_candidates(original)
@@ -96,10 +96,10 @@ def contraction_occurrences(paths=None, *, reading=None, listening=None):
     return rows
 
 
-def contraction_frequency(paths=None, *, reading=None, listening=None):
+def contraction_frequency(paths=None, *, reading=None, listening=None, reader=None):
     """按规范化拼写统计实际出现频次，不把候选当成多个词。"""
     from collections import Counter
-    occurrences = contraction_occurrences(paths, reading=reading, listening=listening)
+    occurrences = contraction_occurrences(paths, reading=reading, listening=listening, reader=reader)
     totals = Counter(row["word_form"] for row in occurrences)
     skills = Counter((row["word_form"], row["skill"]) for row in occurrences)
     return [{"word_form": word, "frequency": count,

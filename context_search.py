@@ -44,7 +44,7 @@ def split_sentences(text: str) -> list[Sentence]:
 
 
 def search_context(query, paths=None, *, reading=None, listening=None, lexicon=None,
-                   skills=None, include_ambiguous=True):
+                   skills=None, include_ambiguous=True, reader=None):
     """查询原词在原文中每个实际出现的位置及对应句子。"""
     from vocab_lab import WORD, input_groups
     from lemma import normalize, known_forms
@@ -64,7 +64,7 @@ def search_context(query, paths=None, *, reading=None, listening=None, lexicon=N
         if skill not in allowed:
             continue
         for path in sorted(paths):
-            content = path.read_text(encoding="utf-8-sig")
+            content = reader(path) if reader else path.read_text(encoding="utf-8-sig")
             for sentence in split_sentences(content):
                 for match in WORD.finditer(sentence.text):
                     form = match.group().lower().replace("’", "'")

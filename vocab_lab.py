@@ -12,6 +12,7 @@ from custom_lexicon import CustomLexicon, export_families, load_families
 from context_search import search_context
 from contractions import contraction_frequency, contraction_occurrences
 from hyphenated import find_compounds, compound_frequency, compound_occurrences
+from text_filter import FilteredCorpus, parse_line_ranges
 
 WORD = re.compile(r"[A-Za-z]+(?:['’][A-Za-z]+)*")
 
@@ -58,6 +59,7 @@ def analyze(
     lemmatize: bool = False,
     lexicon: CustomLexicon | None = None,
     hyphen_mode: str = "split",
+    reader=None,
 ) -> list[dict[str, str | int]]:
     """Count words by skill, optionally grouping known inflected word forms."""
     groups = input_groups(paths, reading=reading, listening=listening)
@@ -71,7 +73,7 @@ def analyze(
     word_forms: dict[str, Counter[str]] = defaultdict(Counter)
     for skill, group in groups.items():
         for path in sorted(group):
-            words = tokenize(path.read_text(encoding="utf-8-sig"), hyphen_mode=hyphen_mode)
+            words = tokenize(reader(path) if reader else path.read_text(encoding="utf-8-sig"), hyphen_mode=hyphen_mode)
             for original in words:
                 word = (lexicon.normalize(original) if lexicon else normalize(original)) if lemmatize else original
                 totals[word] += 1
@@ -100,6 +102,7 @@ def search_forms(
     reading: list[Path] | None = None,
     listening: list[Path] | None = None,
     lexicon: CustomLexicon | None = None,
+    reader=None,
 ) -> tuple[str, list[dict[str, str | int]]]:
     """Find only the observed forms in a known word family."""
     query = query.strip().replace("’", "'").lower()
@@ -110,7 +113,7 @@ def search_forms(
     base = norm(query)
     candidates = candidates_for(base)
     # Use ungrouped counts: each result represents exactly one observed spelling.
-    all_rows = analyze(paths, reading=reading, listening=listening)
+    all_rows = analyze(paths, reading=reading, listening=listening, reader=reader)
     matches = [
         {
             "lemma": base,
@@ -128,10 +131,10 @@ def search_forms(
     return base, matches
 
 
-def coverage_report(paths=None, *, reading=None, listening=None, lexicon=None):
+def coverage_report(paths=None, *, reading=None, listening=None, lexicon=None, reader=None):
     """列出尚未收录或需要人工判断的实际词形及出现次数。"""
     status = lexicon.coverage_status if lexicon else coverage_status
-    rows = analyze(paths, reading=reading, listening=listening)
+    rows = analyze(paths, reading=reading, listening=listening, reader=reader)
     return [
         {**row, "coverage_status": status(str(row["word"]))}
         for row in rows if status(str(row["word"])) in {"ambiguous", "unlisted"}
@@ -170,6 +173,10 @@ def main() -> None:
     parser.add_argument("--custom-families", type=Path, help="教师自定义词族表")
     parser.add_argument("--allow-custom-overrides", action="store_true", help="确认使用教师词族覆盖内置冲突词形")
     parser.add_argument("--hyphen-mode", choices=["split", "merge"], default="split", help="选择拆分或整体统计连字符词")
+    parser.add_argument("--clean-exam-text", action="store_true", help="排除独立题号、页码、题头和页脚")
+    parser.add_argument("--exclude-instructions", action="store_true", help="排除常见独立考试说明")
+    parser.add_argument("--exclude-lines", help="所有输入文本均排除所选行，如 2,5-7")
+    parser.add_argument("--filter-audit", type=Path, help="另存排除内容审计表")
     parser.add_argument("--lemmatize", action="store_true", help="Merge known inflected word forms into base forms")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--search", metavar="WORD", help="Find observed spellings of one known word family")
@@ -192,7 +199,22 @@ def main() -> None:
         parser.error("导出前请使用 --custom-families 指定词族表。")
     if output.resolve() in {path.resolve() for path in all_paths + ([args.custom_families] if args.custom_families else [])}:
         parser.error("The output must not overwrite an input.")
+    if args.filter_audit and (args.filter_audit.resolve() == output.resolve() or
+        args.filter_audit.resolve() in {path.resolve() for path in all_paths + ([args.custom_families] if args.custom_families else [])}):
+        parser.error("排除日志不能覆盖输入或其他输出。")
     try:
+        reader = None
+        if args.clean_exam_text or args.exclude_instructions or args.exclude_lines or args.filter_audit:
+            corpus = FilteredCorpus(remove_layout=args.clean_exam_text,
+                                    include_instructions=not args.exclude_instructions,
+                                    exclude_ranges=parse_line_ranges(args.exclude_lines or ""))
+            groups = input_groups(args.sources, reading=args.reading, listening=args.listening)
+            for members in groups.values():
+                for path in sorted(members):
+                    corpus.read(path)
+            reader = corpus.read
+            if args.filter_audit:
+                write_csv(corpus.audit, args.filter_audit, fieldnames=["source","line","reason","original"])
         lexicon = CustomLexicon(load_families(args.custom_families), allow_overrides=args.allow_custom_overrides) if args.custom_families else None
         if lexicon and lexicon.conflicts:
             print("已确认覆盖：" + "；".join(lexicon.conflicts))
@@ -202,28 +224,28 @@ def main() -> None:
             return
         if args.compounds or args.compound_context:
             if args.compound_context:
-                rows = compound_occurrences(args.sources, reading=args.reading, listening=args.listening)
+                rows = compound_occurrences(args.sources, reading=args.reading, listening=args.listening, reader=reader)
                 fields = ["word", "original", "parts", "skill", "source", "line", "sentence", "start", "end"]
             else:
-                rows = compound_frequency(args.sources, reading=args.reading, listening=args.listening)
+                rows = compound_frequency(args.sources, reading=args.reading, listening=args.listening, reader=reader)
                 fields = ["word", "frequency", "reading_frequency", "listening_frequency", "parts"]
             write_csv(rows, output, fieldnames=fields)
             print(f"已保存连字符复合词表：{output}")
             return
         if args.contractions or args.contraction_context:
             if args.contraction_context:
-                rows = contraction_occurrences(args.sources, reading=args.reading, listening=args.listening)
+                rows = contraction_occurrences(args.sources, reading=args.reading, listening=args.listening, reader=reader)
                 fields = ["word_form", "original", "candidates", "status", "skill", "source", "line",
                           "sentence_index", "sentence", "start", "end"]
             else:
-                rows = contraction_frequency(args.sources, reading=args.reading, listening=args.listening)
+                rows = contraction_frequency(args.sources, reading=args.reading, listening=args.listening, reader=reader)
                 fields = ["word_form", "frequency", "reading_frequency", "listening_frequency", "candidates", "status"]
             write_csv(rows, output, fieldnames=fields)
             print(f"已保存缩略形式表：{output}")
             return
         if args.context is not None:
             rows = search_context(args.context, args.sources, reading=args.reading, listening=args.listening,
-                                  lexicon=lexicon, skills=args.context_skill,
+                                  reader=reader, lexicon=lexicon, skills=args.context_skill,
                                   include_ambiguous=not args.context_confirmed_only)
             write_csv(rows, output, fieldnames=["lemma", "word_form", "match_status", "skill", "source",
                                                 "sentence_index", "line", "sentence", "start", "end",
@@ -231,7 +253,7 @@ def main() -> None:
             print(f"已找到 {len(rows)} 处原文语境，已保存：{output}")
             return
         if args.search is not None:
-            base, rows = search_forms(args.search, args.sources, reading=args.reading, listening=args.listening, lexicon=lexicon)
+            base, rows = search_forms(args.search, args.sources, reading=args.reading, listening=args.listening, lexicon=lexicon, reader=reader)
             write_csv(rows, output, fieldnames=SEARCH_FIELDS)
             total = sum(int(row["frequency"]) for row in rows)
             print(f"{base}: {len(rows)} observed form(s), {total} total occurrence(s).")
@@ -244,11 +266,11 @@ def main() -> None:
             print(f"Saved: {output}")
             return
         if args.coverage:
-            rows = coverage_report(args.sources, reading=args.reading, listening=args.listening, lexicon=lexicon)
+            rows = coverage_report(args.sources, reading=args.reading, listening=args.listening, lexicon=lexicon, reader=reader)
             write_csv(rows, output, fieldnames=COVERAGE_FIELDS)
             print(f"需复核的词形：{len(rows)}。已保存：{output}")
             return
-        rows = analyze(args.sources, reading=args.reading, listening=args.listening, lemmatize=args.lemmatize, lexicon=lexicon, hyphen_mode=args.hyphen_mode)
+        rows = analyze(args.sources, reading=args.reading, listening=args.listening, lemmatize=args.lemmatize, lexicon=lexicon, hyphen_mode=args.hyphen_mode, reader=reader)
         write_csv(rows, output)
     except (OSError, UnicodeError, ValueError) as error:
         parser.exit(1, f"{error}\n")

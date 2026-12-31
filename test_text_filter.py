@@ -37,3 +37,25 @@ class TextFilterTests(unittest.TestCase):
         for s in ("0","5-2","abc","1,,2"):
             with self.assertRaises(ValueError):
                 parse_line_ranges(s)
+
+    def test_cleaned_analysis_and_audit_via_cli(self):
+        import csv, subprocess, sys, tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as root:
+            p, out, audit = [Path(root)/f for f in ("text.txt","out.csv","audit.csv")]
+            text = "Reading Part 1\nChoose the correct answer.\nWe read a book.\n"
+            p.write_text(text,encoding="utf-8")
+            cmd=[sys.executable,"vocab_lab.py","--reading",str(p),"--clean-exam-text","--exclude-instructions","--filter-audit",str(audit),"-o",str(out)]
+            subprocess.run(cmd,check=True,capture_output=True)
+            with out.open(encoding="utf-8-sig",newline="") as f:
+                words={r["word"] for r in csv.DictReader(f)}
+            self.assertEqual(words,{"we","read","a","book"})
+            with audit.open(encoding="utf-8-sig",newline="") as f:
+                self.assertEqual([r["line"] for r in csv.DictReader(f)],["1","2"])
+            subprocess.run(cmd+["--context","read"],check=True,capture_output=True)
+            with out.open(encoding="utf-8-sig",newline="") as f:
+                row=next(csv.DictReader(f))
+            self.assertEqual(row["line"],"3")
+            self.assertEqual(row["sentence"],"We read a book.")
+            self.assertEqual(p.read_text(encoding="utf-8"),text)
+            self.assertNotEqual(subprocess.run([sys.executable,"vocab_lab.py",str(p),"--filter-audit",str(p)],capture_output=True).returncode,0)

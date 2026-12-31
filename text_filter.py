@@ -66,3 +66,22 @@ def filter_text(text: str, *, remove_layout: bool = False, include_instructions:
         else:
             result.append(line)
     return "".join(result), excluded
+
+
+class FilteredCorpus:
+    """按原路径缓存清理后的文本与排除日志，不修改源文件。"""
+
+    def __init__(self, *, remove_layout=False, include_instructions=True, exclude_ranges=()):
+        self.options = dict(remove_layout=remove_layout, include_instructions=include_instructions,
+                            exclude_ranges=exclude_ranges)
+        self.cache = {}
+        self.audit = []
+
+    def read(self, path):
+        path = path.resolve()
+        if path not in self.cache:
+            cleaned, rows = filter_text(path.read_text(encoding="utf-8-sig"), **self.options)
+            self.cache[path] = cleaned
+            self.audit.extend({"source": path.name, "line": row.line, "reason": row.reason,
+                               "original": row.original} for row in rows)
+        return self.cache[path]
