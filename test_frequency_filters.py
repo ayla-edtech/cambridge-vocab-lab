@@ -23,3 +23,10 @@ class FrequencyFilterTests(unittest.TestCase):
         rows=[{"word":"book","frequency":10,"source_count":1},{"word":"park","frequency":3,"source_count":3}]
         self.assertEqual([r["word"] for r in filter_rows(rows,min_sources=2)],["park"])
         self.assertEqual(filter_rows(rows,min_frequency=4,min_sources=2),[])
+
+    def test_top_count_deterministic_after_threshold(self):
+        rows=[{"word":"z","frequency":2},{"word":"a","frequency":2},
+              {"word":"b","frequency":3},{"word":"c","frequency":1}]
+        self.assertEqual([r["word"] for r in filter_rows(rows,min_frequency=2,top=2)],["b","a"])
+        self.assertEqual(filter_rows(rows,top=0),[])
+        self.assertEqual([r["word"] for r in rows],["z","a","b","c"])

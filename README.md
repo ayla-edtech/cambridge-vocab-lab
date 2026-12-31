@@ -359,3 +359,5 @@ python vocab_lab.py --reading examples/reading.txt --target-list learning_target
 ### 按来源文件数筛选
 
 某词出现多次，可能只是由于它在一篇文章中反复出现。教师可设置最低来源文件数，筛选在多份材料中反复出现的词。
+
+如果复习时间有限，可以在频次和来源条件满足后仅保留前若干个词。相同频次按词形排序，结果可以重复获得。
