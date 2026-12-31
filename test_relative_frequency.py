@@ -5,6 +5,15 @@ from relative_frequency import document_totals
 
 
 class RelativeFrequencyTests(unittest.TestCase):
+    def test_document_totals_disambiguate_duplicate_names(self):
+        with tempfile.TemporaryDirectory() as root:
+            a,b=Path(root)/"a"/"same.txt",Path(root)/"b"/"same.txt"
+            for f in (a,b):
+                f.parent.mkdir()
+                f.write_text("A book.",encoding="utf-8")
+            self.assertEqual([r["source"] for r in document_totals([a,b])],["same.txt [1]","same.txt [2]"])
+
+
     def test_document_denominators_deduplicated(self):
         with tempfile.TemporaryDirectory() as root:
             a,b=Path(root)/"a.txt",Path(root)/"b.txt"

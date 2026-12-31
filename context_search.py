@@ -49,6 +49,26 @@ def read_original(path):
         return source.read()
 
 
+def source_labels(paths):
+    """同名文件使用独立编号，不泄露绝对路径。"""
+    from collections import Counter
+    members = sorted(set(paths))
+    names = Counter(path.name for path in members)
+    labels = {}
+    indexes = Counter()
+    occupied = {path.name for path in members}
+    for path in members:
+        indexes[path.name] += 1
+        label = path.name
+        if names[path.name] > 1:
+            label = f"{path.name} [{indexes[path.name]}]"
+            while label in occupied:
+                label += "*"
+            occupied.add(label)
+        labels[path] = label
+    return labels
+
+
 def search_context(query, paths=None, *, reading=None, listening=None, lexicon=None,
                    skills=None, include_ambiguous=True, reader=None):
     """查询原词在原文中每个实际出现的位置及对应句子。"""
@@ -68,21 +88,7 @@ def search_context(query, paths=None, *, reading=None, listening=None, lexicon=N
     if not allowed <= {"reading", "listening", "unclassified"}:
         raise ValueError("语境筛选类别无效。")
     groups = input_groups(paths, reading=reading, listening=listening)
-    from collections import Counter
-    members = sorted(set().union(*groups.values()))
-    names = Counter(path.name for path in members)
-    labels = {}
-    indexes = Counter()
-    occupied = {path.name for path in members}
-    for path in members:
-        indexes[path.name] += 1
-        label = path.name
-        if names[path.name] > 1:
-            label = f"{path.name} [{indexes[path.name]}]"
-            while label in occupied:
-                label += "*"
-            occupied.add(label)
-        labels[path] = label
+    labels = source_labels(set().union(*groups.values()))
     for skill, paths in groups.items():
         if skill not in allowed:
             continue
