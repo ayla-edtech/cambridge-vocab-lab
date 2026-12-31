@@ -471,3 +471,5 @@ python vocab_lab.py --reading examples/reading.txt --listening examples/listenin
 ```sh
 python local_app.py
 ```
+
+在界面中，可分别选择阅读、听力的本地文本文件，也可以直接粘贴到相应文本框。文件内容只在本机读取。
