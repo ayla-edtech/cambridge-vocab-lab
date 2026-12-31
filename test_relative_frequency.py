@@ -5,6 +5,13 @@ from relative_frequency import document_totals
 
 
 class RelativeFrequencyTests(unittest.TestCase):
+    def test_short_threshold_requires_positive_integer(self):
+        from relative_frequency import sample_status
+        for threshold in (0,True,1.5):
+            with self.assertRaises(ValueError):
+                sample_status(1,short_threshold=threshold)
+
+
     def test_combined_skill_counts_cannot_exceed_total(self):
         from relative_frequency import relative_rows
         with self.assertRaisesRegex(ValueError,"之和"):

@@ -28,7 +28,7 @@ def per_thousand(count: int, total: int) -> float | None:
 
 def sample_status(tokens: int, *, short_threshold: int = 100) -> str:
     """不足一百词的语料标为短文提示；不是统计显著性检验。"""
-    if tokens < 0 or short_threshold < 1:
+    if type(tokens) is not int or type(short_threshold) is not int or tokens < 0 or short_threshold < 1:
         raise ValueError("词数或短文阈值无效。")
     return "empty" if tokens == 0 else "short" if tokens < short_threshold else "available"
 
