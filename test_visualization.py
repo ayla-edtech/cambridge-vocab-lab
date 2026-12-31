@@ -22,3 +22,12 @@ class VisualizationTests(unittest.TestCase):
         self.assertIn("阅读",chart)
         self.assertIn("听力",chart)
         self.assertIn("没有已分类数据",skill_chart([{"word":"a","frequency":1}]))
+
+    def test_word_form_chart_matches_total(self):
+        from visualization import word_form_chart
+        chart=word_form_chart({"word":"walk","frequency":4,"word_forms":"walk:1;walked:3"})
+        self.assertIn("walk 的实际词形",chart)
+        self.assertLess(chart.index("walked"),chart.rindex("walk"))
+        self.assertIn('width="480.00"',chart)
+        with self.assertRaises(ValueError):
+            word_form_chart({"word":"walk","frequency":4,"word_forms":"walk:1"})

@@ -52,3 +52,18 @@ def skill_chart(rows, *, top=12):
             parts.append(f'<rect x="190" y="{y+offset}" width="{width:.2f}" height="15" rx="2" fill="{color}"><title>{label}：{value}次</title></rect>')
             parts.append(f'<text x="{200+width:.2f}" y="{y+offset+12}" font-size="12">{value}</text>')
     return "".join(parts)+"</svg>"
+
+
+def word_form_chart(row):
+    """展示一个原词下已实际观察到的各种变形频次。"""
+    values=[]
+    for entry in str(row.get("word_forms","")).split(";"):
+        if not entry:
+            continue
+        form,separator,count=entry.rpartition(":")
+        if not separator or not form or not count.isdecimal():
+            raise ValueError("词形分布字段格式不正确。")
+        values.append((form,int(count)))
+    if sum(count for _,count in values)!=row["frequency"]:
+        raise ValueError("词形分布频次总和与原词频次不一致。")
+    return bar_chart(f"{row['word']} 的实际词形",sorted(values,key=lambda item:(-item[1],item[0])),color="#608B5A")
