@@ -33,11 +33,11 @@ def find_compounds(text: str) -> list[Compound]:
 def compound_occurrences(paths=None, *, reading=None, listening=None, reader=None):
     """导出完整复合词、组成部分与实际语境。"""
     from vocab_lab import input_groups
-    from context_search import split_sentences
+    from context_search import split_sentences, read_original
     rows = []
     for skill, group in input_groups(paths, reading=reading, listening=listening).items():
         for path in sorted(group):
-            for sentence in split_sentences(reader(path) if reader else path.read_text(encoding="utf-8-sig")):
+            for sentence in split_sentences(reader(path) if reader else read_original(path)):
                 for match in find_compounds(sentence.text):
                     rows.append({"word": match.normalized, "original": match.original,
                                  "parts": " | ".join(match.parts), "skill": skill, "source": path.name,

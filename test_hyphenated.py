@@ -3,6 +3,18 @@ from hyphenated import find_compounds
 
 
 class HyphenatedTests(unittest.TestCase):
+    def test_compound_export_keeps_original_crlf_offsets(self):
+        from hyphenated import compound_occurrences
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as root:
+            p=Path(root)/"sample.txt"
+            text="Hello.\r\nA well-known place."
+            p.write_bytes(text.encode("utf-8"))
+            row=compound_occurrences([p])[0]
+            self.assertEqual(text[row["start"]:row["end"]],"well-known")
+
+
     def test_merge_search_and_coverage_match_frequency(self):
         from vocab_lab import search_forms,coverage_report
         import tempfile
