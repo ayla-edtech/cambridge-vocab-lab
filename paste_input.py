@@ -16,12 +16,14 @@ def materialize_text(directory, name, text):
     # 重复文本不会自动算作两份独立语料。
     normalized=" ".join(text.split()).casefold()
     for existing in Path(directory).glob("*.txt"):
+        if existing.is_symlink():
+            raise ValueError("临时文本目录含符号链接，不能安全处理。")
         if " ".join(existing.read_text(encoding="utf-8").split()).casefold()==normalized:
             raise ValueError(f"粘贴文本重复：{existing.name} 与 {name}。请确认后重新输入。")
     path=Path(directory)/name
     if path.exists():
         raise ValueError(f"文本名称重复：{name}")
-    with path.open("w",encoding="utf-8",newline="") as output:
+    with path.open("x",encoding="utf-8",newline="") as output:
         output.write(text)
     return path
 

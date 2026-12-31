@@ -7,6 +7,23 @@ from pathlib import Path
 
 
 class PasteInputTests(unittest.TestCase):
+    def test_paste_does_not_follow_existing_symlink(self):
+        from paste_input import materialize_text
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as root:
+            root=Path(root)
+            target=root/"target"
+            target.write_text("keep",encoding="utf-8")
+            try:
+                (root/"sample.txt").symlink_to(target)
+            except OSError:
+                self.skipTest("platform cannot create symlinks")
+            with self.assertRaises(ValueError):
+                materialize_text(root,"sample.txt","Hello")
+            self.assertEqual(target.read_text(),"keep")
+
+
     def test_paste_rejects_c1_control_characters(self):
         from paste_input import materialize_text
         import tempfile
