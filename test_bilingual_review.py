@@ -5,6 +5,14 @@ from bilingual_review import Entry,FIELDS
 
 
 class BilingualReviewTests(unittest.TestCase):
+    def test_duplicate_direct_bilingual_entries_are_not_repeated(self):
+        from bilingual_review import Entry,bilingual_rows
+        item=Entry("book","书","noun","书籍","教师")
+        rows=bilingual_rows([{"word":"book","frequency":2}],[item,item])
+        self.assertEqual(len(rows),1)
+        self.assertEqual(rows[0]["frequency"],2)
+
+
     def test_sense_query_normalizes_and_checks_pos(self):
         from bilingual_review import Entry,choose_sense
         item=Entry("book","书","noun","书籍","教师")
