@@ -83,3 +83,37 @@ def target_for_word(word, records, *, form="",pos="",sense="",stage=""):
                          (not item.sense or item.sense==sense) and
                          (not item.stage or item.stage==stage)
                          for target in item.targets}))
+
+
+PRACTICE_PROMPTS={
+    "recognition":"看到英文词，口头说出该词的含义。",
+    "listening":"请教师朗读英文词，学生听辨后说出词义。",
+    "spelling":"遮住词形，根据教师读音或已学词义独立拼写。",
+    "production":"结合指定词义或词性，用该词造一个完整句子。",
+}
+
+
+def practice_list(raw_rows, grouped_rows, records, *, stage="", target=None):
+    """只导出实际语料出现的、教师明确设置的目标；细分义项不自动判断。"""
+    if stage and stage not in STAGES:
+        raise ValueError("学习阶段无效。")
+    if target and target not in TARGETS:
+        raise ValueError("掌握目标无效。")
+    raw={r["word"]:r for r in raw_rows}
+    grouped={r["word"]:r for r in grouped_rows}
+    result=[]
+    for item in records:
+        if item.stage and item.stage!=stage:
+            continue
+        observed=(raw.get(item.form) if item.form else grouped.get(item.word))
+        if not observed:
+            continue
+        for kind in item.targets:
+            if target and kind!=target:
+                continue
+            result.append({"word":item.word,"form":item.form,"pos":item.pos,"sense":item.sense,
+                           "stage":item.stage or "all","target":kind,"target_label":TARGETS[kind],
+                           "frequency":observed["frequency"],"source":item.source,
+                           "prompt":PRACTICE_PROMPTS[kind],
+                           "note":"词性及义项为教师目标，非自动语境判断"})
+    return result

@@ -34,3 +34,17 @@ class LearningTargetTests(unittest.TestCase):
         self.assertEqual(target_for_word("visit",rows),("recognition",))
         with self.assertRaises(ValueError):
             target_for_word("visit",rows,stage="unknown")
+
+    def test_practice_exports_observed_targets(self):
+        import csv,subprocess,sys,tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as root:
+            p,targets,out=[Path(root)/f for f in ("reading.txt","targets.csv","out.csv")]
+            p.write_text("We visited a park.",encoding="utf-8")
+            targets.write_text("word,targets,source,form,pos,sense,stage\nvisit,production,教师,,,,exam_prep\nvisit,listening,教师,,,,foundation\nmissing,spelling,教师,,,,exam_prep\n",encoding="utf-8")
+            subprocess.run([sys.executable,"vocab_lab.py",str(p),"--target-list",str(targets),
+                            "--target-practice","--learning-stage","exam_prep","-o",str(out)],check=True,capture_output=True)
+            with out.open(encoding="utf-8-sig",newline="") as f:
+                rows=list(csv.DictReader(f))
+            self.assertEqual([(r["word"],r["target"],r["frequency"]) for r in rows],[("visit","production","1")])
+            self.assertIn("造一个",rows[0]["prompt"])

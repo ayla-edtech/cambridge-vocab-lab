@@ -18,6 +18,7 @@ from relative_frequency import corpus_comparison, document_totals
 from source_metadata import load_source_metadata, part_frequency, source_word_context, source_report
 from level_annotations import load_level_annotations, annotate_frequency, filter_levels, level_coverage
 from pos_annotations import load_pos_annotations, annotate_pos, context_pos_review, pos_category_summary, load_context_confirmations, apply_context_confirmations
+from learning_targets import load_targets, practice_list
 
 WORD = re.compile(r"[A-Za-z]+(?:['’][A-Za-z]+)*")
 
@@ -196,6 +197,10 @@ def main() -> None:
     mode.add_argument("--contraction-context", action="store_true", help="导出缩略形式出现的原文")
     parser.add_argument("--context-skill", choices=["reading", "listening", "unclassified"], action="append")
     parser.add_argument("--context-confirmed-only", action="store_true", help="排除需复核词形")
+    mode.add_argument("--target-practice", action="store_true", help="按教师目标导出复习练习")
+    parser.add_argument("--target-list", type=Path, help="教师掌握目标表")
+    parser.add_argument("--learning-stage", choices=["foundation","reinforcement","exam_prep"], default="")
+    parser.add_argument("--target-kind", choices=["recognition","listening","spelling","production"])
     mode.add_argument("--pos-report", action="store_true", help="导出词性候选和词频")
     mode.add_argument("--pos-context", metavar="WORD", help="按原句确认指定词的词性")
     mode.add_argument("--pos-summary", action="store_true", help="导出词性分类统计")
@@ -220,8 +225,13 @@ def main() -> None:
     mode.add_argument("--export-custom-families", action="store_true", help="导出标准化自定义词族表")
     parser.add_argument("-o", "--output", type=Path, help="CSV output (default: frequency.csv or word_search.csv)")
     args = parser.parse_args()
-    output = args.output or Path("pos_report.csv" if args.pos_report else "pos_context.csv" if args.pos_context is not None else "pos_summary.csv" if args.pos_summary else "level_report.csv" if args.level_report else "level_coverage.csv" if args.level_coverage else "part_frequency.csv" if args.part_frequency else "source_search.csv" if args.source_search is not None else "source_report.csv" if args.source_report else "relative_frequency.csv" if args.relative_frequency else "document_totals.csv" if args.document_totals else "grammar_review.csv" if args.grammar_review else "compounds.csv" if args.compounds else "compound_context.csv" if args.compound_context else "contractions.csv" if args.contractions else "contraction_context.csv" if args.contraction_context else "context.csv" if args.context is not None else "custom_families.csv" if args.export_custom_families else "word_search.csv" if args.search is not None else "coverage.csv" if args.coverage else "frequency.csv")
+    output = args.output or Path("target_practice.csv" if args.target_practice else "pos_report.csv" if args.pos_report else "pos_context.csv" if args.pos_context is not None else "pos_summary.csv" if args.pos_summary else "level_report.csv" if args.level_report else "level_coverage.csv" if args.level_coverage else "part_frequency.csv" if args.part_frequency else "source_search.csv" if args.source_search is not None else "source_report.csv" if args.source_report else "relative_frequency.csv" if args.relative_frequency else "document_totals.csv" if args.document_totals else "grammar_review.csv" if args.grammar_review else "compounds.csv" if args.compounds else "compound_context.csv" if args.compound_context else "contractions.csv" if args.contractions else "contraction_context.csv" if args.contraction_context else "context.csv" if args.context is not None else "custom_families.csv" if args.export_custom_families else "word_search.csv" if args.search is not None else "coverage.csv" if args.coverage else "frequency.csv")
     all_paths = args.sources + args.reading + args.listening
+    if args.target_practice != bool(args.target_list):
+        parser.error("掌握目标练习需要 --target-list。")
+    if args.target_list and (output.resolve()==args.target_list.resolve() or
+                       (args.filter_audit and args.filter_audit.resolve()==args.target_list.resolve())):
+        parser.error("输出不能覆盖掌握目标表。")
     pos_mode = args.pos_report or args.pos_context is not None or args.pos_summary
     if pos_mode != bool(args.pos_list) or (args.pos_confirmations and args.pos_context is None):
         parser.error("词性报告需要 --pos-list，确认表只适用于 --pos-context。")
@@ -250,7 +260,7 @@ def main() -> None:
         parser.error("排除日志不能覆盖输入或其他输出。")
     hidden_output = args.raw_output or output.with_name(output.stem + "_raw.csv")
     if args.hide_words is not None or args.raw_output or args.priority_output:
-        if args.search is not None or args.context is not None or args.coverage or args.export_custom_families or args.contractions or args.contraction_context or args.compounds or args.compound_context or args.grammar_review or args.relative_frequency or args.document_totals or metadata_mode or level_mode or pos_mode:
+        if args.search is not None or args.context is not None or args.coverage or args.export_custom_families or args.contractions or args.contraction_context or args.compounds or args.compound_context or args.grammar_review or args.relative_frequency or args.document_totals or metadata_mode or level_mode or pos_mode or args.target_practice:
             parser.error("隐藏词仅适用于普通词频表，不影响专项复习。")
         if hidden_output.resolve() in {output.resolve(), *(path.resolve() for path in all_paths + ([args.custom_families] if args.custom_families else []))} or (
                 args.filter_audit and hidden_output.resolve() == args.filter_audit.resolve()):
@@ -299,6 +309,16 @@ def main() -> None:
         if args.export_custom_families:
             export_families(list(lexicon.families), output)
             print(f"已导出词族表：{output}")
+            return
+        if args.target_practice:
+            records=load_targets(args.target_list)
+            raw=analyze(args.sources,reading=args.reading,listening=args.listening,reader=reader,hyphen_mode=args.hyphen_mode)
+            grouped=analyze(args.sources,reading=args.reading,listening=args.listening,reader=reader,
+                            hyphen_mode=args.hyphen_mode,lemmatize=True,lexicon=lexicon)
+            rows=practice_list(raw,grouped,records,stage=args.learning_stage,target=args.target_kind)
+            write_csv(rows,output,fieldnames=["word","form","pos","sense","stage","target","target_label",
+                                              "frequency","source","prompt","note"])
+            print(f"已保存掌握目标练习：{output}")
             return
         if pos_mode:
             records=load_pos_annotations(args.pos_list)

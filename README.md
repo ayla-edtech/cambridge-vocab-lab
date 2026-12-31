@@ -341,3 +341,11 @@ python vocab_lab.py --reading examples/reading.txt --pos-list pos_annotations_ex
 ### 按学习阶段设置要求
 
 基础、强化、考前复习可以使用不同目标。例如基础阶段先练认读和听辨，考前再补拼写和主动表达。教师可使用[分阶段模板](learning_targets_stage_example.csv)调整，不需要修改原始词频。
+
+### 导出分目标练习
+
+根据实际材料与教师标注，可分别生成认读、听辨、拼写和主动表达的复习提示。此处的词义及词性是教师设定的练习目标，不是程序自动理解原句的结果。
+
+```sh
+python vocab_lab.py --reading examples/reading.txt --target-list learning_targets_stage_example.csv --target-practice --learning-stage exam_prep
+```
