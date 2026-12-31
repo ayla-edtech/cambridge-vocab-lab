@@ -3,6 +3,11 @@ from text_filter import filter_text
 
 
 class TextFilterTests(unittest.TestCase):
+    def test_overlapping_ranges_are_merged(self):
+        from text_filter import parse_line_ranges
+        self.assertEqual(parse_line_ranges("5-7,2-5,2,8,12"),((2,8),(12,12)))
+
+
     def test_reverse_order_instruction_only_excluded_when_requested(self):
         text="For each question, choose the correct answer.\nWe choose the correct answer together."
         self.assertEqual(filter_text(text)[1],[])

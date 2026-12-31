@@ -39,7 +39,13 @@ def parse_line_ranges(spec: str) -> tuple[tuple[int, int], ...]:
         if start < 1 or end < start:
             raise ValueError(f"无效的排除行号：{part}")
         ranges.append((start,end))
-    return tuple(ranges)
+    merged=[]
+    for start,end in sorted(ranges):
+        if merged and start <= merged[-1][1]+1:
+            merged[-1]=(merged[-1][0],max(end,merged[-1][1]))
+        else:
+            merged.append((start,end))
+    return tuple(merged)
 
 
 def filter_text(text: str, *, remove_layout: bool = False, include_instructions: bool = True, exclude_ranges: tuple[tuple[int,int], ...] = ()) -> tuple[str, list[ExcludedLine]]:
