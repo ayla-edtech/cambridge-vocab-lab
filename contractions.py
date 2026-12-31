@@ -77,12 +77,12 @@ def contraction_status(word: str) -> str:
 def contraction_occurrences(paths=None, *, reading=None, listening=None, reader=None):
     """定位已收录缩略形式，保留原文拼写、语境及候选。"""
     from vocab_lab import WORD, input_groups
-    from context_search import split_sentences
+    from context_search import split_sentences, read_original
 
     rows = []
     for skill, members in input_groups(paths, reading=reading, listening=listening).items():
         for path in sorted(members):
-            for sentence in split_sentences(reader(path) if reader else path.read_text(encoding="utf-8-sig")):
+            for sentence in split_sentences(reader(path) if reader else read_original(path)):
                 for match in WORD.finditer(sentence.text):
                     original = match.group()
                     candidates = expansion_candidates(original)

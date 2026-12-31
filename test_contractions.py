@@ -3,6 +3,18 @@ from contractions import expansion_candidates
 
 
 class ContractionTests(unittest.TestCase):
+    def test_crlf_original_offsets(self):
+        import tempfile
+        from pathlib import Path
+        from contractions import contraction_occurrences
+        with tempfile.TemporaryDirectory() as root:
+            p=Path(root)/"sample.txt"
+            text="First.\r\nShe’s here."
+            p.write_bytes(text.encode("utf-8"))
+            row=contraction_occurrences([p])[0]
+            self.assertEqual(text[row["start"]:row["end"]],"She’s")
+
+
     def test_informal_aint_does_not_guess_expansion(self):
         from contractions import contraction_status
         self.assertEqual(contraction_status("ain’t"),"ambiguous")
