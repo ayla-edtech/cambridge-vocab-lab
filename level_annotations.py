@@ -25,3 +25,27 @@ class LevelAnnotation:
         if not WORD.fullmatch(word) or level not in LEVELS or not source:
             raise ValueError("需要英文词、A2/B1/B2 级别及可追查的标注来源。")
         return cls(word,level,sense,source)
+
+
+def load_level_annotations(path):
+    """导入教师有权使用的词表，拒绝重复及无来源记录。"""
+    import csv
+    from pathlib import Path
+    records=[]
+    seen=set()
+    with Path(path).open(encoding="utf-8-sig",newline="") as f:
+        reader=csv.DictReader(f)
+        if tuple(reader.fieldnames or ())!=FIELDS:
+            raise ValueError("级别词表表头应为："+",".join(FIELDS))
+        for line,row in enumerate(reader,2):
+            try:
+                if None in row or any(row.get(key) is None for key in FIELDS):
+                    raise ValueError("字段数量不正确。")
+                annotation=LevelAnnotation.from_row(row)
+                if annotation in seen:
+                    raise ValueError("相同级别、义项和来源的记录重复。")
+                seen.add(annotation)
+                records.append(annotation)
+            except ValueError as error:
+                raise ValueError(f"级别词表第 {line} 行：{error}") from error
+    return records
