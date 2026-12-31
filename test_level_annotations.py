@@ -45,3 +45,13 @@ class LevelAnnotationTests(unittest.TestCase):
         self.assertEqual(len(json.loads(rows[0]["level_annotations"])),3)
         self.assertEqual(rows[0]["frequency"],5)
         self.assertEqual(rows[1]["level_status"],"unmarked")
+
+    def test_level_filter_and_unmarked(self):
+        from level_annotations import annotate_frequency,filter_levels
+        rows=annotate_frequency([{"word":"visit","frequency":4},{"word":"x","frequency":1}],
+                                [LevelAnnotation("visit","A2","","教师"),LevelAnnotation("visit","B1","","教师")])
+        self.assertEqual([r["word"] for r in filter_levels(rows,["a2","b1"])],["visit"])
+        self.assertEqual([r["word"] for r in filter_levels(rows,["UNMARKED"])],["x"])
+        self.assertEqual(filter_levels(rows,["B2"]),[])
+        with self.assertRaises(ValueError):
+            filter_levels(rows,["C2"])

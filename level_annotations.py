@@ -72,3 +72,13 @@ def annotate_frequency(rows, records):
                        "level_annotations":json.dumps([asdict(a) for a in annotations],ensure_ascii=False),
                        "level_status":"teacher_annotated" if annotations else "unmarked"})
     return result
+
+
+def filter_levels(rows, selected):
+    """按指定级别或未标注筛选；多级别词只保留一行。"""
+    requested={key.upper() for key in selected}
+    if not requested <= LEVELS | {"UNMARKED"}:
+        raise ValueError("级别筛选仅支持 A2、B1、B2 或 UNMARKED。")
+    return [dict(row) for row in rows if
+            requested.intersection(row["levels"].split(";")) or
+            ("UNMARKED" in requested and not row["levels"])]
