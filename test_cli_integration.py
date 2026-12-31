@@ -10,6 +10,24 @@ PROGRAM=Path(__file__).with_name("vocab_lab.py")
 
 
 class CLIIntegrationTests(unittest.TestCase):
+    def test_merge_mode_frequency_search_context_agree(self):
+        with tempfile.TemporaryDirectory() as root:
+            root=Path(root)
+            sample=root/"text.txt"
+            sample.write_bytes("A part‑time job. Another part-time role.".encode("utf-8"))
+            output=root/"result.csv"
+            cmd=[sys.executable,str(PROGRAM),str(sample),"--hyphen-mode","merge","-o",str(output)]
+            def read_report(*options):
+                subprocess.run(cmd+list(options),check=True,capture_output=True)
+                with output.open(encoding="utf-8-sig",newline="") as f:
+                    return list(csv.DictReader(f))
+            freq={r["word"]:int(r["frequency"]) for r in read_report()}
+            searched=read_report("--search","part-time")
+            contexts=read_report("--context","part-time")
+            self.assertEqual(freq["part-time"],int(searched[0]["frequency"]))
+            self.assertEqual(freq["part-time"],len(contexts))
+
+
     def test_frequency_search_grammar_and_relative_reports_consistent(self):
         with tempfile.TemporaryDirectory() as root:
             root=Path(root)
