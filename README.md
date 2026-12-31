@@ -241,3 +241,7 @@ a 和 an 的选择取决于下一个词的起始音素，而不是单纯看首�
 ```sh
 python vocab_lab.py --reading examples/reading.txt --grammar-review -o grammar_review.csv
 ```
+
+## 相对词频
+
+两份材料的总词数可能差异很大，因此不能直接比较某词的出现次数。程序先计算每份文件的总词数，作为统计分母；重复指定同一个文件不会重复计算。
