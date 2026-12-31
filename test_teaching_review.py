@@ -8,6 +8,12 @@ from teaching_review import filter_frequency, parse_hidden_words
 
 
 class TeachingReviewTests(unittest.TestCase):
+    def test_article_hint_initialism_and_ambiguous_acronym(self):
+        from teaching_review import article_hint
+        self.assertEqual(article_hint("MRI")[0],"an")
+        self.assertEqual(article_hint("FAQ")[0],"")
+
+
     def test_priority_uses_actual_forms_despite_custom_mapping(self):
         with tempfile.TemporaryDirectory() as root:
             root=Path(root)

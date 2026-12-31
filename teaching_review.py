@@ -48,6 +48,8 @@ def article_hint(following: str) -> tuple[str, str]:
         return "an", "例词以元音音素开头"
     if word in CONSONANT_SOUND_EXAMPLES:
         return "a", "例词以辅音音素开头"
+    if following.isupper() and following in {"MRI","MP","MA"}:
+        return "an", "常见逐字母读法；请核对语境"
     if following.isupper():
         return "", "缩写读音需人工复核"
     return ("an" if word[:1] in "aeiou" else "a"), "仅拼写提示；请核对实际发音"
