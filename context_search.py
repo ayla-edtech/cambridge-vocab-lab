@@ -43,7 +43,8 @@ def split_sentences(text: str) -> list[Sentence]:
     return result
 
 
-def search_context(query, paths=None, *, reading=None, listening=None, lexicon=None):
+def search_context(query, paths=None, *, reading=None, listening=None, lexicon=None,
+                   skills=None, include_ambiguous=True):
     """查询原词在原文中每个实际出现的位置及对应句子。"""
     from vocab_lab import WORD, input_groups
     from lemma import normalize, known_forms
@@ -56,17 +57,25 @@ def search_context(query, paths=None, *, reading=None, listening=None, lexicon=N
     base = norm(query)
     candidates = forms_for(base)
     rows = []
+    allowed = set(skills) if skills is not None else {"reading", "listening", "unclassified"}
+    if not allowed <= {"reading", "listening", "unclassified"}:
+        raise ValueError("语境筛选类别无效。")
     for skill, paths in input_groups(paths, reading=reading, listening=listening).items():
+        if skill not in allowed:
+            continue
         for path in sorted(paths):
             content = path.read_text(encoding="utf-8-sig")
             for sentence in split_sentences(content):
                 for match in WORD.finditer(sentence.text):
                     form = match.group().lower().replace("’", "'")
                     if form in candidates:
+                        status = "base" if form == base else "known" if norm(form) == base else "ambiguous"
+                        if status == "ambiguous" and not include_ambiguous:
+                            continue
                         rows.append({
                             "lemma": base,
                             "word_form": form,
-                            "match_status": "base" if form == base else "known" if norm(form) == base else "ambiguous",
+                            "match_status": status,
                             "skill": skill,
                             "source": path.name,
                             "sentence_index": sentence.index,

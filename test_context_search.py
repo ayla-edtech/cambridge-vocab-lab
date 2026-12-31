@@ -43,3 +43,17 @@ class ContextSearchTests(unittest.TestCase):
             self.assertEqual(rows[1]["highlighted_sentence"], "Walk, then 【walk】!")
             self.assertEqual(highlight_context(rows[1], "[", "]"), "Walk, then [walk]!")
             self.assertEqual(rows[0]["sentence"], "Walk, then walk!")
+
+    def test_filter_skill_and_ambiguous_candidates(self):
+        import tempfile
+        from pathlib import Path
+        from context_search import search_context
+        with tempfile.TemporaryDirectory() as root:
+            r, l = Path(root) / "reading.txt", Path(root) / "listening.txt"
+            r.write_text("I saw a bird. I see it.", encoding="utf-8")
+            l.write_text("She sees a lake.", encoding="utf-8")
+            rows = search_context("see", reading=[r], listening=[l], skills=["reading"], include_ambiguous=False)
+            self.assertEqual([(x["word_form"], x["skill"]) for x in rows], [("see", "reading")])
+            rows = search_context("see", reading=[r], listening=[l], skills=["listening"])
+            self.assertEqual([x["word_form"] for x in rows], ["sees"])
+            self.assertEqual({x["match_status"] for x in search_context("see", reading=[r])}, {"base", "ambiguous"})
