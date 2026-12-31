@@ -56,9 +56,9 @@ def load_level_annotations(path):
 def annotation_index(records):
     """保留一个词的多个级别、义项和来源。"""
     from collections import defaultdict
-    result=defaultdict(list)
+    result=defaultdict(set)
     for record in records:
-        result[record.word].append(record)
+        result[record.word].add(record)
     return {word:tuple(sorted(items,key=lambda x:(x.level,x.sense,x.source))) for word,items in result.items()}
 
 

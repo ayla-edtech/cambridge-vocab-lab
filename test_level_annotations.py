@@ -6,6 +6,12 @@ from level_annotations import FIELDS,LevelAnnotation
 
 
 class LevelAnnotationTests(unittest.TestCase):
+    def test_duplicate_records_from_direct_api_do_not_duplicate_annotations(self):
+        from level_annotations import LevelAnnotation,annotation_index
+        entry=LevelAnnotation("book","A2","书","教师")
+        self.assertEqual(annotation_index([entry,entry])["book"],(entry,))
+
+
     def test_invalid_level_row_points_to_physical_line(self):
         from level_annotations import load_level_annotations
         with tempfile.TemporaryDirectory() as root:
