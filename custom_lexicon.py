@@ -22,3 +22,28 @@ class Family:
         if lemma in forms:
             raise ValueError("变形词形不应重复填写原词。")
         return cls(lemma, forms)
+
+
+def load_families(path) -> list[Family]:
+    """读取带表头的 UTF-8 词族表，并指出错误行号。"""
+    import csv
+    from pathlib import Path
+
+    with Path(path).open(encoding="utf-8-sig", newline="") as source:
+        reader = csv.DictReader(source)
+        if tuple(reader.fieldnames or ()) != FIELDS:
+            raise ValueError("词族表必须包含 lemma,forms 两列表头。")
+        result = []
+        seen = set()
+        for line, row in enumerate(reader, 2):
+            try:
+                if None in row or any(row.get(field) is None for field in FIELDS):
+                    raise ValueError("列数不正确。")
+                family = Family.from_row(row)
+                if family.lemma in seen:
+                    raise ValueError(f"原词重复：{family.lemma}")
+                seen.add(family.lemma)
+                result.append(family)
+            except ValueError as error:
+                raise ValueError(f"第 {line} 行：{error}") from error
+        return result
