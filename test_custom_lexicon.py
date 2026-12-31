@@ -5,6 +5,17 @@ from custom_lexicon import Family, FIELDS
 
 
 class CustomLexiconTests(unittest.TestCase):
+    def test_export_validates_before_overwriting(self):
+        import tempfile
+        from custom_lexicon import export_families
+        with tempfile.TemporaryDirectory() as root:
+            path=Path(root)/"families.csv"
+            path.write_text("existing",encoding="utf-8")
+            with self.assertRaises(ValueError):
+                export_families([Family("camp",("camped",)),Family("camp",("camps",))],path)
+            self.assertEqual(path.read_text(),"existing")
+
+
     def test_ambiguous_form_as_custom_base_requires_confirmation(self):
         from custom_lexicon import CustomLexicon
         with self.assertRaisesRegex(ValueError,"saw"):

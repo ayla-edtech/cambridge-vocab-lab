@@ -106,8 +106,12 @@ def export_families(families: list[Family], path) -> None:
     """将所选词族写成可以再次导入的表格。"""
     import csv
     from pathlib import Path
+    validated = [Family.from_row({"lemma": family.lemma, "forms": " ".join(family.forms)})
+                 for family in families]
+    if len({family.lemma for family in validated}) != len(validated):
+        raise ValueError("导出词族时发现重复原词。")
     with Path(path).open("w", encoding="utf-8-sig", newline="") as target:
         writer = csv.DictWriter(target, fieldnames=FIELDS)
         writer.writeheader()
-        for family in sorted(families, key=lambda item: item.lemma):
+        for family in sorted(validated, key=lambda item: item.lemma):
             writer.writerow({"lemma": family.lemma, "forms": " ".join(family.forms)})
