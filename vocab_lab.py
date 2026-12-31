@@ -23,7 +23,7 @@ from pos_annotations import load_pos_annotations, annotate_pos, context_pos_revi
 from learning_targets import load_targets, practice_list
 from frequency_filters import filter_rows, DEFAULTS, load_filter_config, save_filter_config, validate_filter_config
 from bilingual_review import load_bilingual_entries, bilingual_rows, self_test
-from paste_input import materialize_text, read_pasted_text, read_pasted_block
+from paste_input import materialize_text, read_pasted_text, read_pasted_block, parse_named_text
 
 WORD = re.compile(r"[A-Za-z]+(?:['’][A-Za-z]+)*")
 
@@ -182,6 +182,7 @@ def main() -> None:
     parser.add_argument("--paste",action="store_true",help="直接粘贴一份未分类文本，结束时关闭标准输入")
     parser.add_argument("--paste-reading",action="store_true",help="直接粘贴阅读文本")
     parser.add_argument("--paste-listening",action="store_true",help="直接粘贴听力文本")
+    parser.add_argument("--paste-named",action="append",default=[],help="多份材料命名，例如 reading:练习一")
     parser.add_argument("--reading", nargs="+", action="extend", type=Path, default=[], help="Reading text files")
     parser.add_argument("--listening", nargs="+", action="extend", type=Path, default=[], help="Listening transcript files")
     parser.add_argument("--custom-families", type=Path, help="教师自定义词族表")
@@ -246,13 +247,21 @@ def main() -> None:
     parser.add_argument("-o", "--output", type=Path, help="CSV output (default: frequency.csv or word_search.csv)")
     args = parser.parse_args()
     paste_directory=None
-    if args.paste or args.paste_reading or args.paste_listening:
+    if args.paste or args.paste_reading or args.paste_listening or args.paste_named:
+        if args.paste_named and (args.paste or args.paste_reading or args.paste_listening):
+            parser.error("具名粘贴不能和其他粘贴模式混用。")
         if args.paste and (args.paste_reading or args.paste_listening):
             parser.error("未分类粘贴与阅读听力粘贴模式不可混用。")
         if args.sources or args.reading or args.listening or args.source_metadata:
             parser.error("直接粘贴模式不能与文件输入或来源表同时使用。")
         try:
             paste_directory=tempfile.TemporaryDirectory(prefix="vocab_lab_")
+            if args.paste_named:
+                for spec in args.paste_named:
+                    skill,name=parse_named_text(spec)
+                    print(f"请粘贴 {name}（{skill}），结束另起一行输入 ::END::",file=sys.stderr)
+                    path=materialize_text(paste_directory.name,name,read_pasted_block(sys.stdin))
+                    {"reading":args.reading,"listening":args.listening,"unclassified":args.sources}[skill].append(path)
             if args.paste:
                 args.sources=[materialize_text(paste_directory.name,"pasted.txt",read_pasted_text(sys.stdin))]
             if args.paste_reading:

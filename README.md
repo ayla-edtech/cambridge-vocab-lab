@@ -431,3 +431,9 @@ python vocab_lab.py --paste -o frequency.csv
 ```sh
 python vocab_lab.py --paste-reading --paste-listening
 ```
+
+也可以给多份粘贴材料分别命名，每段使用 ::END:: 结束。名称会成为来源记录，方便定位不同课堂练习。
+
+```sh
+python vocab_lab.py --paste-named reading:练习一 --paste-named reading:练习二
+```

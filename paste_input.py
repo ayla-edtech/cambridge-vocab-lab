@@ -28,3 +28,15 @@ def read_pasted_block(stream):
             break
         lines.append(line)
     return "".join(lines)
+
+
+def parse_named_text(spec):
+    """解析技能:名称，不允许把名称当作路径。"""
+    import re
+    skill,separator,name=spec.partition(":")
+    if not separator or skill not in {"reading","listening","unclassified"}:
+        raise ValueError("名称应使用 reading:练习一 之类的格式。")
+    name=name.strip()
+    if not name or not re.fullmatch(r"[\w -]{1,60}",name,flags=re.UNICODE):
+        raise ValueError("文本名称仅可使用文字、数字、空格、横线和下划线。")
+    return skill,name+".txt"
