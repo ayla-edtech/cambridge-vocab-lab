@@ -23,3 +23,12 @@ class RelativeFrequencyTests(unittest.TestCase):
         self.assertEqual(per_thousand(1,3),333.333)
         with self.assertRaises(ValueError):
             per_thousand(4,3)
+
+    def test_skill_specific_denominators(self):
+        from relative_frequency import relative_rows
+        row={"word":"book","frequency":3,"reading_frequency":2,"listening_frequency":1}
+        result=relative_rows([row],[{"skill":"reading","token_count":100},
+                                    {"skill":"listening","token_count":20}])[0]
+        self.assertEqual(result["reading_per_1000"],20.0)
+        self.assertEqual(result["listening_per_1000"],50.0)
+        self.assertEqual(result["per_1000"],25.0)

@@ -24,5 +24,13 @@ def per_thousand(count: int, total: int) -> float | None:
 def relative_rows(rows, documents):
     """为完整词频表增加总语料词数及每千词频次。"""
     total = sum(row["token_count"] for row in documents)
-    return [{**row,"corpus_tokens":total,"per_1000":per_thousand(row["frequency"],total)}
-            for row in rows]
+    reading = sum(row["token_count"] for row in documents if row.get("skill") == "reading")
+    listening = sum(row["token_count"] for row in documents if row.get("skill") == "listening")
+    result = []
+    for row in rows:
+        enriched = {**row,"corpus_tokens":total,"per_1000":per_thousand(row["frequency"],total),
+                    "reading_tokens":reading,"listening_tokens":listening,
+                    "reading_per_1000":per_thousand(row.get("reading_frequency",0),reading),
+                    "listening_per_1000":per_thousand(row.get("listening_frequency",0),listening)}
+        result.append(enriched)
+    return result
