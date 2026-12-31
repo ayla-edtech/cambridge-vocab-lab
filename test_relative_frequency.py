@@ -5,6 +5,13 @@ from relative_frequency import document_totals
 
 
 class RelativeFrequencyTests(unittest.TestCase):
+    def test_combined_skill_counts_cannot_exceed_total(self):
+        from relative_frequency import relative_rows
+        with self.assertRaisesRegex(ValueError,"之和"):
+            relative_rows([{"word":"book","frequency":2,"reading_frequency":2,"listening_frequency":2}],
+                          [{"skill":"reading","token_count":5},{"skill":"listening","token_count":5}])
+
+
     def test_per_thousand_rejects_fractional_or_boolean_counts(self):
         from relative_frequency import per_thousand
         for count,total in [(1.5,3),(1,3.5),(True,3)]:

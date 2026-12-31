@@ -40,6 +40,8 @@ def relative_rows(rows, documents):
     listening = sum(row["token_count"] for row in documents if row.get("skill") == "listening")
     result = []
     for row in rows:
+        if row.get("reading_frequency",0)+row.get("listening_frequency",0)>row["frequency"]:
+            raise ValueError("阅读与听力词频之和不能超过总频次。")
         enriched = {**row,"corpus_tokens":total,"per_1000":per_thousand(row["frequency"],total),
                     "corpus_status":sample_status(total),
                     "reading_tokens":reading,"listening_tokens":listening,
