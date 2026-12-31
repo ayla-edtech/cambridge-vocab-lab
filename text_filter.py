@@ -9,6 +9,14 @@ PAGE_NUMBER = re.compile(r"\s*page\s+\d+(?:\s+of\s+\d+)?\s*", re.I)
 HEADING = re.compile(r"\s*(?:(?:reading|listening|writing|speaking)\s+part\s+\d+|test\s+\d+|turn\s+over|end\s+of\s+(?:test|paper))\s*", re.I)
 
 
+# 仅识别常见、独立的完整考试说明句，默认不排除。
+INSTRUCTION = re.compile(
+    r"\s*(?:choose the correct answer(?: for each question)?|"
+    r"read the (?:text|questions|instructions)(?: carefully)?|"
+    r"listen and choose the correct answer|"
+    r"write (?:your answers|one word) (?:on the answer sheet|in each gap)|"
+    r"you will hear (?:the recording|each recording) twice)[.!]?\s*", re.I)
+
 
 @dataclass(frozen=True)
 class ExcludedLine:
@@ -17,7 +25,7 @@ class ExcludedLine:
     original: str
 
 
-def filter_text(text: str, *, remove_layout: bool = False) -> tuple[str, list[ExcludedLine]]:
+def filter_text(text: str, *, remove_layout: bool = False, include_instructions: bool = True) -> tuple[str, list[ExcludedLine]]:
     """仅屏蔽独占一行的题号，保留正文中数字相关单词。"""
     result = []
     excluded = []
@@ -29,6 +37,8 @@ def filter_text(text: str, *, remove_layout: bool = False) -> tuple[str, list[Ex
                 reason = "页码"
             elif HEADING.fullmatch(original):
                 reason = "题头或页脚"
+        if not reason and not include_instructions and INSTRUCTION.fullmatch(original):
+            reason = "考试说明"
         if reason:
             excluded.append(ExcludedLine(number, reason, original))
             result.append(" " * len(original) + line[len(original):])

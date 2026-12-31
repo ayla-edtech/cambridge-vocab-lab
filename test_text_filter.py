@@ -19,3 +19,10 @@ class TextFilterTests(unittest.TestCase):
         self.assertIn("We will turn over the page.",clean)
         self.assertIn("I read page 3.",clean)
         self.assertEqual(filter_text(text)[1],[])
+
+    def test_teacher_can_keep_or_remove_instructions(self):
+        text = "Choose the correct answer.\nYou will hear the recording twice.\nI choose the correct answer when I know it.\n"
+        self.assertEqual(filter_text(text)[1],[])
+        clean, rows = filter_text(text, include_instructions=False)
+        self.assertEqual([r.reason for r in rows], ["考试说明","考试说明"])
+        self.assertIn("I choose the correct answer when I know it.",clean)
