@@ -12,3 +12,9 @@ class HyphenatedTests(unittest.TestCase):
 
     def test_no_partial_multi_hyphen_match(self):
         self.assertEqual(find_compounds("state-of-the-art"), [])
+
+    def test_hyphen_variants_preserve_original_and_offsets(self):
+        text = "part-time PART‐TIME part‑time. Two—words. Two–words."
+        result = find_compounds(text)
+        self.assertEqual([c.normalized for c in result], ["part-time"] * 3)
+        self.assertEqual([text[c.start:c.end] for c in result], ["part-time", "PART‐TIME", "part‑time"])

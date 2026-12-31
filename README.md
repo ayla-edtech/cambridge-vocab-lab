@@ -172,3 +172,5 @@ python vocab_lab.py --listening examples/listening.txt --contraction-context
 ## 连字符复合词
 
 英语复合词有时用连字符连接，如 part-time 和 well-known。程序已经能够识别这种拼写，并保留原文位置供教师复核。
+
+同一复合词可能使用不同的连字符字形。程序将普通、标准 Unicode 和不换行连字符统一统计；原文仍保留，并且不会把长破折号误当作连字符。
