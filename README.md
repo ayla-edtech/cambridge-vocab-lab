@@ -463,3 +463,11 @@ python vocab_lab.py --paste-named reading:练习一 --paste-named reading:练习
 ```sh
 python vocab_lab.py --reading examples/reading.txt --listening examples/listening.txt --lemmatize --visual-report -o report.html
 ```
+
+## 本地教师界面
+
+运行以下命令，浏览器打开本机地址即可使用界面。服务只监听本机，不向互联网开放，也不需要账号。
+
+```sh
+python local_app.py
+```
