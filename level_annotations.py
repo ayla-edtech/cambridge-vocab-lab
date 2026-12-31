@@ -82,3 +82,20 @@ def filter_levels(rows, selected):
     return [dict(row) for row in rows if
             requested.intersection(row["levels"].split(";")) or
             ("UNMARKED" in requested and not row["levels"])]
+
+
+def level_coverage(rows, records):
+    """比较各级别覆盖的实际词形和次数；多个级别之间允许重叠。"""
+    annotated=annotate_frequency(rows,records)
+    unique_total=len(annotated)
+    token_total=sum(row["frequency"] for row in annotated)
+    output=[]
+    for level in ("A2","B1","B2","UNMARKED"):
+        matched=filter_levels(annotated,[level])
+        count=sum(row["frequency"] for row in matched)
+        output.append({"level":level,"unique_words":len(matched),"token_count":count,
+                       "corpus_unique_words":unique_total,"corpus_tokens":token_total,
+                       "unique_coverage_percent":round(len(matched)*100/unique_total,2) if unique_total else None,
+                       "token_coverage_percent":round(count*100/token_total,2) if token_total else None,
+                       "note":"级别可能重叠，不应相加；标注为教师参考"})
+    return output

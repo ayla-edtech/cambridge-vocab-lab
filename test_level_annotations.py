@@ -55,3 +55,24 @@ class LevelAnnotationTests(unittest.TestCase):
         self.assertEqual(filter_levels(rows,["B2"]),[])
         with self.assertRaises(ValueError):
             filter_levels(rows,["C2"])
+
+    def test_coverage_overlap_and_cli(self):
+        import subprocess,sys,tempfile
+        from level_annotations import level_coverage
+        records=[LevelAnnotation("visit","A2","","教师"),LevelAnnotation("visit","B1","","教师")]
+        rows=level_coverage([{"word":"visit","frequency":2},{"word":"unknown","frequency":1}],records)
+        self.assertEqual([row["token_count"] for row in rows],[2,2,0,1])
+        self.assertEqual(level_coverage([],records)[0]["token_coverage_percent"],None)
+        with tempfile.TemporaryDirectory() as root:
+            p,levels,out=[Path(root)/f for f in ("text.txt","levels.csv","out.csv")]
+            p.write_text("visit visit unknown",encoding="utf-8")
+            levels.write_text("word,level,sense,source\nvisit,A2,参观,教师\nvisit,B1,访问,教师\n",encoding="utf-8")
+            cmd=[sys.executable,"vocab_lab.py",str(p),"--level-list",str(levels),"-o",str(out)]
+            subprocess.run(cmd+["--level-coverage"],check=True,capture_output=True)
+            with out.open(encoding="utf-8-sig",newline="") as f:
+                rows=list(csv.DictReader(f))
+            self.assertEqual([r["token_count"] for r in rows],["2","2","0","1"])
+            subprocess.run(cmd+["--level-report","--level-filter","UNMARKED"],check=True,capture_output=True)
+            with out.open(encoding="utf-8-sig",newline="") as f:
+                rows=list(csv.DictReader(f))
+            self.assertEqual([r["word"] for r in rows],["unknown"])

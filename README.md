@@ -296,3 +296,12 @@ python vocab_lab.py --source-metadata source_metadata_example.csv --source-searc
 ### 级别筛选
 
 教师可以按一个或多个级别筛选，也可查看尚未标注级别的词。这些未标注词不等于超纲词，需要教师结合实际语料进一步判断。
+
+### 跨级别覆盖报告
+
+报告展示各级别覆盖的词数和出现次数。一个词可以同时属于多个级别，所以覆盖率之间可能重叠，不能简单相加。报告只依据教师上传的标注表。
+
+```sh
+python vocab_lab.py --reading examples/reading.txt --level-list level_annotations_example.csv --level-report
+python vocab_lab.py --reading examples/reading.txt --level-list level_annotations_example.csv --level-coverage
+```
