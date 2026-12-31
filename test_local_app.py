@@ -5,6 +5,20 @@ from local_app import make_server
 
 
 class LocalAppTests(unittest.TestCase):
+    def test_local_server_rejects_unexpected_host_header(self):
+        from urllib.request import Request
+        from urllib.error import HTTPError
+        with make_server(0) as server:
+            thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+            try:
+                request=Request(f"http://127.0.0.1:{server.server_port}/",headers={"Host":"external.invalid"})
+                with self.assertRaises(HTTPError) as err:
+                    urlopen(request,timeout=5)
+                self.assertEqual(err.exception.code,403)
+            finally:
+                server.shutdown();thread.join()
+
+
     def test_local_server_serves_home_and_binds_loopback(self):
         with make_server(0) as server:
             thread=threading.Thread(target=server.serve_forever,daemon=True)

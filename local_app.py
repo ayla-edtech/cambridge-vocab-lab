@@ -116,6 +116,9 @@ def analyze_form(params):
 
 
 class Handler(BaseHTTPRequestHandler):
+    def local_host(self):
+        return self.headers.get("Host") == f"127.0.0.1:{self.server.server_port}"
+
     def send_html(self,content,status=200):
         data=content.encode("utf-8")
         self.send_response(status)
@@ -126,6 +129,9 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_POST(self):
+        if not self.local_host():
+            self.send_error(403)
+            return
         if self.path!="/analyze":
             self.send_error(404)
             return
@@ -160,6 +166,9 @@ class Handler(BaseHTTPRequestHandler):
             self.send_html(render_page(f'<p class="error">无法分析：{escape(str(error))}</p>',locals().get("params")),400)
 
     def do_GET(self):
+        if not self.local_host():
+            self.send_error(403)
+            return
         if self.path!="/":
             self.send_error(404)
             return
