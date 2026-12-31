@@ -76,6 +76,7 @@ def load_targets(path):
 
 def target_for_word(word, records, *, form="",pos="",sense="",stage=""):
     """查询原词的明确教师标签，不依据词频直接推断。"""
+    stage=stage.strip().lower()
     if stage and stage not in STAGES:
         raise ValueError("学习阶段无效。")
     return tuple(sorted({target for item in records if item.word==word.lower() and

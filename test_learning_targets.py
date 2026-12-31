@@ -3,6 +3,12 @@ from learning_targets import TARGETS,parse_targets
 
 
 class LearningTargetTests(unittest.TestCase):
+    def test_stage_query_normalizes_case_and_spaces(self):
+        from learning_targets import load_targets,target_for_word
+        rows=load_targets("learning_targets_stage_example.csv")
+        self.assertEqual(target_for_word("visit",rows,stage=" FOUNDATION "),("listening","recognition"))
+
+
     def test_specific_form_normalizes_apostrophe(self):
         from learning_targets import LearningTarget
         item=LearningTarget.from_row({"word":"do","form":"DON’T","targets":"listening","source":"教师"})
