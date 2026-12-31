@@ -26,4 +26,23 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: 运行测试
-        run: python -m unittest discover -v
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m unittest discover -v 2>&1 | tee test-output.txt
+      - name: 发布可见测试报告
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          {
+            echo '## 英语词汇实验室自动测试'
+            echo 'Python 版本：${{ matrix.python-version }}'
+            echo '测试步骤状态：${{ job.status }}'
+            if [ -f test-output.txt ]; then
+              echo '```text'
+              tail -n 12 test-output.txt
+              echo '```'
+            else
+              echo '测试尚未运行完成，请查看任务日志。'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
