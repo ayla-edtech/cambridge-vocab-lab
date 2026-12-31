@@ -1,10 +1,20 @@
 import csv
+import tempfile
 import unittest
 from pathlib import Path
 from pos_annotations import POSAnnotation,POS_FIELDS,POS_LABELS
 
 
 class POSAnnotationTests(unittest.TestCase):
+    def test_pos_import_error_points_to_actual_line(self):
+        from pos_annotations import load_pos_annotations
+        with tempfile.TemporaryDirectory() as root:
+            p=Path(root)/"pos.csv"
+            p.write_text("word,pos,sense,source\n\nbook,invalid,书,教师\n",encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"第 3 行"):
+                load_pos_annotations(p)
+
+
     def test_pos_normalizes_typographic_apostrophes(self):
         from pos_annotations import POSAnnotation
         item=POSAnnotation.from_row({"word":"doesn’t","pos":"auxiliary","sense":"否定","source":"教师"})

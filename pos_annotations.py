@@ -41,7 +41,8 @@ def load_pos_annotations(path):
         reader=csv.DictReader(f)
         if tuple(reader.fieldnames or ())!=POS_FIELDS:
             raise ValueError("词性表表头错误："+",".join(POS_FIELDS))
-        for line,row in enumerate(reader,2):
+        for row in reader:
+            line=reader.line_num
             try:
                 if None in row or any(row.get(key) is None for key in POS_FIELDS):
                     raise ValueError("词性表列数无效。")
