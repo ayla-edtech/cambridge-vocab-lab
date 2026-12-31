@@ -90,6 +90,14 @@ Frequency is not an official CEFR level, exam requirement, or teaching-priority 
 
 已补充名词复数、形容词比较级和最高级。例如 knife、knives 以及 big、bigger、biggest。多义词形仍会保留原样，避免归并错误。
 
+## 检查词库覆盖情况
+
+使用下方命令，将未收录词形和需要结合语境判断的词形输出到独立表格。未收录不代表拼写错误，也不代表考试超纲。
+
+```sh
+python vocab_lab.py --reading examples/reading.txt --coverage -o coverage.csv
+```
+
 ## Next steps
 
 - Expand word-form grouping and add optional stop-word filters

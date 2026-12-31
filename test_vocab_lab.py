@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from vocab_lab import analyze, search_forms, tokenize, write_csv
+from vocab_lab import analyze, coverage_report, search_forms, tokenize, write_csv
 from lemma import normalize
 
 
@@ -130,6 +130,22 @@ class VocabularyTests(unittest.TestCase):
             self.assertEqual(normalize(form), base)
         for form in ("leaves", "lives", "better", "people", "further"):
             self.assertEqual(normalize(form), form)
+
+    def test_coverage_report_cli(self):
+        with tempfile.TemporaryDirectory() as root:
+            p = Path(root) / "text.txt"
+            output = Path(root) / "coverage.csv"
+            p.write_text("walk walked saw quokka quokka", encoding="utf-8")
+            rows = {r["word"]: r for r in coverage_report([p])}
+            self.assertEqual(set(rows), {"saw", "quokka"})
+            self.assertEqual(rows["saw"]["coverage_status"], "ambiguous")
+            self.assertEqual(rows["quokka"]["frequency"], 2)
+            subprocess.run([sys.executable, str(Path(__file__).with_name("vocab_lab.py")),
+                            str(p), "--coverage", "-o", str(output)], check=True, capture_output=True)
+            with output.open(encoding="utf-8-sig", newline="") as file:
+                actual = {r["word"]: r for r in csv.DictReader(file)}
+            self.assertEqual(actual["quokka"]["coverage_status"], "unlisted")
+            self.assertEqual(actual["quokka"]["frequency"], "2")
 
     def test_ambiguous_and_unknown_forms_stay_intact(self):
         for word in ("saw", "left", "news", "physics", "lives", "flourishing", "series", "reading"):

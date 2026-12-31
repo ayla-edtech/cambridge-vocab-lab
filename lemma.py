@@ -346,3 +346,14 @@ def known_forms(base: str) -> set[str]:
     for families in (REGULAR_FAMILIES, IRREGULAR_FAMILIES):
         forms.update(families.get(base, "").split())
     return forms
+
+
+# 已知原词、已知变形、需人工辨析和未收录是不同状态。
+def coverage_status(word: str) -> str:
+    if word in AMBIGUOUS:
+        return "ambiguous"
+    if word in REGULAR_FAMILIES or word in IRREGULAR_FAMILIES:
+        return "base"
+    if word in FAMILY_MAP:
+        return "known"
+    return "unlisted"

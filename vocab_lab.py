@@ -7,7 +7,7 @@ import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from lemma import known_forms, normalize
+from lemma import coverage_status, known_forms, normalize
 
 WORD = re.compile(r"[A-Za-z]+(?:['’][A-Za-z]+)*")
 
@@ -101,6 +101,20 @@ def search_forms(
     return base, matches
 
 
+def coverage_report(paths=None, *, reading=None, listening=None):
+    """列出尚未收录或需要人工判断的实际词形及出现次数。"""
+    rows = analyze(paths, reading=reading, listening=listening)
+    return [
+        {**row, "coverage_status": coverage_status(str(row["word"]))}
+        for row in rows if coverage_status(str(row["word"])) in {"ambiguous", "unlisted"}
+    ]
+
+
+FREQUENCY_FIELDS = ["word", "frequency", "reading_frequency", "listening_frequency",
+                    "source_count", "sources", "word_forms"]
+COVERAGE_FIELDS = FREQUENCY_FIELDS + ["coverage_status"]
+
+
 SEARCH_FIELDS = [
     "lemma", "word_form", "match_status", "frequency", "reading_frequency",
     "listening_frequency", "source_count", "sources",
@@ -115,7 +129,7 @@ def write_csv(
 ) -> None:
     """Write an Excel-friendly UTF-8 CSV."""
     with path.open("w", encoding="utf-8-sig", newline="") as file:
-        writer = csv.DictWriter(file, fieldnames=fieldnames or ["word", "frequency", "reading_frequency", "listening_frequency", "source_count", "sources", "word_forms"])
+        writer = csv.DictWriter(file, fieldnames=fieldnames or FREQUENCY_FIELDS)
         writer.writeheader()
         writer.writerows(rows)
 
@@ -126,10 +140,12 @@ def main() -> None:
     parser.add_argument("--reading", nargs="+", action="extend", type=Path, default=[], help="Reading text files")
     parser.add_argument("--listening", nargs="+", action="extend", type=Path, default=[], help="Listening transcript files")
     parser.add_argument("--lemmatize", action="store_true", help="Merge known inflected word forms into base forms")
-    parser.add_argument("--search", metavar="WORD", help="Find observed spellings of one known word family")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--search", metavar="WORD", help="Find observed spellings of one known word family")
+    mode.add_argument("--coverage", action="store_true", help="Report unlisted or ambiguous spellings")
     parser.add_argument("-o", "--output", type=Path, help="CSV output (default: frequency.csv or word_search.csv)")
     args = parser.parse_args()
-    output = args.output or Path("word_search.csv" if args.search is not None else "frequency.csv")
+    output = args.output or Path("word_search.csv" if args.search is not None else "coverage.csv" if args.coverage else "frequency.csv")
     all_paths = args.sources + args.reading + args.listening
     if not all_paths:
         parser.error("Provide at least one text file.")
@@ -148,6 +164,11 @@ def main() -> None:
             else:
                 print("No matching forms found in the selected texts.")
             print(f"Saved: {output}")
+            return
+        if args.coverage:
+            rows = coverage_report(args.sources, reading=args.reading, listening=args.listening)
+            write_csv(rows, output, fieldnames=COVERAGE_FIELDS)
+            print(f"需复核的词形：{len(rows)}。已保存：{output}")
             return
         rows = analyze(args.sources, reading=args.reading, listening=args.listening, lemmatize=args.lemmatize)
         write_csv(rows, output)
