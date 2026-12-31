@@ -26,3 +26,14 @@ class TextFilterTests(unittest.TestCase):
         clean, rows = filter_text(text, include_instructions=False)
         self.assertEqual([r.reason for r in rows], ["考试说明","考试说明"])
         self.assertIn("I choose the correct answer when I know it.",clean)
+
+    def test_manual_range_and_validation(self):
+        from text_filter import parse_line_ranges
+        self.assertEqual(parse_line_ranges("2,4-5"),((2,2),(4,5)))
+        clean, rows = filter_text("keep\nremove\nkeep\nremove\nremove\n", exclude_ranges=parse_line_ranges("2,4-5"))
+        self.assertEqual([r.line for r in rows],[2,4,5])
+        self.assertTrue(all(r.reason=="手动排除" for r in rows))
+        self.assertEqual(clean.count("keep"),2)
+        for s in ("0","5-2","abc","1,,2"):
+            with self.assertRaises(ValueError):
+                parse_line_ranges(s)

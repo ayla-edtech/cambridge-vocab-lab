@@ -25,8 +25,27 @@ class ExcludedLine:
     original: str
 
 
-def filter_text(text: str, *, remove_layout: bool = False, include_instructions: bool = True) -> tuple[str, list[ExcludedLine]]:
+def parse_line_ranges(spec: str) -> tuple[tuple[int, int], ...]:
+    """将 2,5-7 转成一基行号范围；拒绝不合理的行号。"""
+    if not spec.strip():
+        return ()
+    ranges = []
+    for part in spec.split(","):
+        match = re.fullmatch(r"\s*(\d+)(?:\s*-\s*(\d+))?\s*", part)
+        if not match:
+            raise ValueError(f"无效的排除行号：{part}")
+        start = int(match.group(1))
+        end = int(match.group(2) or start)
+        if start < 1 or end < start:
+            raise ValueError(f"无效的排除行号：{part}")
+        ranges.append((start,end))
+    return tuple(ranges)
+
+
+def filter_text(text: str, *, remove_layout: bool = False, include_instructions: bool = True, exclude_ranges: tuple[tuple[int,int], ...] = ()) -> tuple[str, list[ExcludedLine]]:
     """仅屏蔽独占一行的题号，保留正文中数字相关单词。"""
+    if any(start < 1 or end < start for start, end in exclude_ranges):
+        raise ValueError("排除行号范围无效。")
     result = []
     excluded = []
     for number, line in enumerate(text.splitlines(keepends=True), 1):
@@ -39,6 +58,8 @@ def filter_text(text: str, *, remove_layout: bool = False, include_instructions:
                 reason = "题头或页脚"
         if not reason and not include_instructions and INSTRUCTION.fullmatch(original):
             reason = "考试说明"
+        if any(start <= number <= end for start,end in exclude_ranges):
+            reason = "手动排除"
         if reason:
             excluded.append(ExcludedLine(number, reason, original))
             result.append(" " * len(original) + line[len(original):])
