@@ -7,6 +7,8 @@ import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from lemma import normalize
+
 WORD = re.compile(r"[A-Za-z]+(?:['’][A-Za-z]+)*")
 
 
@@ -20,8 +22,9 @@ def analyze(
     *,
     reading: list[Path] | None = None,
     listening: list[Path] | None = None,
+    lemmatize: bool = False,
 ) -> list[dict[str, str | int]]:
-    """Count words overall and by skill. A file can belong to only one group."""
+    """Count words by skill, optionally grouping known inflected word forms."""
     def unique(items: list[Path] | None) -> set[Path]:
         return {path.resolve() for path in items or []}
 
@@ -41,13 +44,16 @@ def analyze(
         "listening": Counter(),
     }
     source_paths: dict[str, set[Path]] = defaultdict(set)
+    word_forms: dict[str, Counter[str]] = defaultdict(Counter)
     for skill, group in groups.items():
         for path in sorted(group):
             words = tokenize(path.read_text(encoding="utf-8-sig"))
-            totals.update(words)
-            if skill in by_skill:
-                by_skill[skill].update(words)
-            for word in set(words):
+            for original in words:
+                word = normalize(original) if lemmatize else original
+                totals[word] += 1
+                word_forms[word][original] += 1
+                if skill in by_skill:
+                    by_skill[skill][word] += 1
                 source_paths[word].add(path)
     return [
         {
@@ -57,6 +63,7 @@ def analyze(
             "listening_frequency": by_skill["listening"][word],
             "source_count": len(source_paths[word]),
             "sources": ";".join(sorted(path.name for path in source_paths[word])),
+            "word_forms": ";".join(f"{form}:{n}" for form, n in sorted(word_forms[word].items())),
         }
         for word, count in sorted(totals.items(), key=lambda item: (-item[1], item[0]))
     ]
@@ -65,7 +72,7 @@ def analyze(
 def write_csv(rows: list[dict[str, str | int]], path: Path) -> None:
     """Write an Excel-friendly UTF-8 CSV."""
     with path.open("w", encoding="utf-8-sig", newline="") as file:
-        writer = csv.DictWriter(file, fieldnames=["word", "frequency", "reading_frequency", "listening_frequency", "source_count", "sources"])
+        writer = csv.DictWriter(file, fieldnames=["word", "frequency", "reading_frequency", "listening_frequency", "source_count", "sources", "word_forms"])
         writer.writeheader()
         writer.writerows(rows)
 
@@ -75,6 +82,7 @@ def main() -> None:
     parser.add_argument("sources", nargs="*", type=Path, help="Unclassified UTF-8 text files (legacy mode)")
     parser.add_argument("--reading", nargs="+", action="extend", type=Path, default=[], help="Reading text files")
     parser.add_argument("--listening", nargs="+", action="extend", type=Path, default=[], help="Listening transcript files")
+    parser.add_argument("--lemmatize", action="store_true", help="Merge known inflected word forms into base forms")
     parser.add_argument("-o", "--output", type=Path, default=Path("frequency.csv"))
     args = parser.parse_args()
     all_paths = args.sources + args.reading + args.listening
@@ -83,11 +91,12 @@ def main() -> None:
     if args.output.resolve() in {path.resolve() for path in all_paths}:
         parser.error("The output must not overwrite an input.")
     try:
-        rows = analyze(args.sources, reading=args.reading, listening=args.listening)
+        rows = analyze(args.sources, reading=args.reading, listening=args.listening, lemmatize=args.lemmatize)
         write_csv(rows, args.output)
     except (OSError, UnicodeError, ValueError) as error:
         parser.exit(1, f"{error}\n")
-    print(f"Unique word forms: {len(rows)}. Saved: {args.output}")
+    label = "Unique grouped words" if args.lemmatize else "Unique word forms"
+    print(f"{label}: {len(rows)}. Saved: {args.output}")
 
 
 if __name__ == "__main__":

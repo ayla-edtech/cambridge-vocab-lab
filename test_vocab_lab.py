@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 from vocab_lab import analyze, tokenize, write_csv
+from lemma import normalize
 
 
 class VocabularyTests(unittest.TestCase):
@@ -19,13 +20,13 @@ class VocabularyTests(unittest.TestCase):
             a.write_text("A lake, a path.", encoding="utf-8")
             b.write_text("A path by the lake.", encoding="utf-8")
             rows = analyze([a, b])
-            self.assertEqual(rows[0], {"word": "a", "frequency": 3, "reading_frequency": 0, "listening_frequency": 0, "source_count": 2, "sources": "listening.txt;reading.txt"})
+            self.assertEqual(rows[0], {"word": "a", "frequency": 3, "reading_frequency": 0, "listening_frequency": 0, "source_count": 2, "sources": "listening.txt;reading.txt", "word_forms": "a:3"})
             self.assertEqual([r["word"] for r in rows[:3]], ["a", "lake", "path"])
 
     def test_csv_header_and_unicode(self):
         with tempfile.TemporaryDirectory() as root:
             output = Path(root) / "result.csv"
-            rows = [{"word": "school", "frequency": 3, "reading_frequency": 1, "listening_frequency": 2, "source_count": 1, "sources": "示例.txt"}]
+            rows = [{"word": "school", "frequency": 3, "reading_frequency": 1, "listening_frequency": 2, "source_count": 1, "sources": "示例.txt", "word_forms": "school:3"}]
             write_csv(rows, output)
             with output.open(encoding="utf-8-sig", newline="") as file:
                 row = next(csv.DictReader(file))
@@ -88,6 +89,49 @@ class VocabularyTests(unittest.TestCase):
             with output.open(encoding="utf-8-sig", newline="") as file:
                 rows = {row["word"]: row for row in csv.DictReader(file)}
             self.assertEqual((rows["museum"]["frequency"], rows["museum"]["reading_frequency"]), ("2", "0"))
+
+    def test_known_regular_and_irregular_families(self):
+        expected = {
+            "walks": "walk", "walked": "walk", "walking": "walk",
+            "studied": "study", "studies": "study", "stopped": "stop",
+            "travelling": "travel", "went": "go", "gone": "go",
+            "children": "child", "classes": "class", "took": "take",
+        }
+        self.assertEqual({word: normalize(word) for word in expected}, expected)
+
+    def test_ambiguous_and_unknown_forms_stay_intact(self):
+        for word in ("saw", "left", "news", "physics", "lives", "flourishing", "series", "reading"):
+            self.assertEqual(normalize(word), word)
+
+    def test_grouping_preserves_counts_by_skill_and_original_form(self):
+        with tempfile.TemporaryDirectory() as root:
+            r = Path(root) / "reading.txt"
+            l = Path(root) / "listening.txt"
+            r.write_text("Walk walks walked. The museum has children.", encoding="utf-8")
+            l.write_text("Walking walked walks. A child went.", encoding="utf-8")
+            rows = {row["word"]: row for row in analyze(reading=[r], listening=[l], lemmatize=True)}
+            self.assertEqual(rows["walk"]["frequency"], 6)
+            self.assertEqual((rows["walk"]["reading_frequency"], rows["walk"]["listening_frequency"]), (3, 3))
+            self.assertEqual(rows["walk"]["word_forms"], "walk:1;walked:2;walking:1;walks:2")
+            self.assertEqual(rows["walk"]["sources"], "listening.txt;reading.txt")
+            self.assertEqual(rows["child"]["frequency"], 2)
+            self.assertEqual(rows["go"]["word_forms"], "went:1")
+            self.assertNotIn("walked", rows)
+            self.assertEqual(sum(row["frequency"] for row in rows.values()), len(tokenize(r.read_text())) + len(tokenize(l.read_text())))
+            self.assertIn("walked", {row["word"] for row in analyze(reading=[r], listening=[l])})
+
+    def test_cli_lemmatize_flag(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "input.txt"
+            output = Path(root) / "out.csv"
+            path.write_text("walk walks walked walking went gone", encoding="utf-8")
+            program = Path(__file__).with_name("vocab_lab.py")
+            subprocess.run([sys.executable, str(program), "--reading", str(path), "--lemmatize", "-o", str(output)],
+                           check=True, capture_output=True)
+            with output.open(encoding="utf-8-sig", newline="") as file:
+                rows = {row["word"]: row for row in csv.DictReader(file)}
+            self.assertEqual(rows["walk"]["frequency"], "4")
+            self.assertEqual(rows["go"]["word_forms"], "gone:1;went:1")
 
     def test_empty_text(self):
         self.assertEqual(tokenize("123!?"), [])

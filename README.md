@@ -13,12 +13,13 @@ python -m unittest -v
 
 The CSV contains:
 
-- `word`: normalized word form
+- `word`: normalized word form or known base form in grouping mode
 - `frequency`: total occurrences in selected files
 - `reading_frequency`: occurrences in material passed to `--reading`
 - `listening_frequency`: occurrences in material passed to `--listening`
 - `source_count`: number of files containing the form
 - `sources`: filenames containing the form
+- `word_forms`: each original spelling and its count (e.g. `walk:1;walked:2`)
 
 Example output (selected columns):
 
@@ -34,13 +35,30 @@ The original unclassified mode remains available: `python vocab_lab.py examples/
 
 Open it in Excel or another spreadsheet editor and sort/filter as needed.
 
+## Optional word-form grouping
+
+By default the analyzer counts surface forms separately. Add `--lemmatize` to group common known inflections:
+
+```sh
+python vocab_lab.py --reading examples/reading.txt --listening examples/listening.txt --lemmatize -o frequency.csv
+```
+
+For illustration, input `walk walks walked walking went gone` produces two grouped rows:
+
+| word | frequency | word_forms |
+| --- | ---: | --- |
+| walk | 4 | walk:1;walked:1;walking:1;walks:1 |
+| go | 2 | gone:1;went:1 |
+
+Reading/listening counts are retained after grouping, and `word_forms` makes every merge auditable. The bundled lexicon in `lemma.py` covers common regular/irregular verbs and plural nouns, including spelling changes. Extend its families to support additional classroom vocabulary. Unknown words and a list of ambiguous forms (e.g. *saw*, *left*, *news*) are left unchanged. This deliberately conservative, dependency-free mode is not full contextual lemmatization; it has limited coverage and may still group different parts of speech. Review results where the distinction matters.
+
 ## Scope
 
-This first version counts surface word forms, not lemmas. For example, *walk*, *walked* and *walking* are distinct. Frequency is not an official CEFR level, exam requirement, or teaching-priority label. The examples are original teaching samples, not Cambridge exam content. Only provide text that you have permission to process; do not publish copyrighted exam material or identifiable student records.
+Frequency is not an official CEFR level, exam requirement, or teaching-priority label. The examples are original teaching samples, not Cambridge exam content. Only provide text that you have permission to process; do not publish copyrighted exam material or identifiable student records.
 
 ## Next steps
 
-- Optional lemmatization and stop-word filters
+- Expand word-form grouping and add optional stop-word filters
 - Extend the reading/listening classification to speaking and writing
 - User-provided CEFR and receptive/productive vocabulary annotations
 - Exportable review lists and a teacher-friendly interface
