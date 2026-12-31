@@ -77,3 +77,53 @@ def article_review(paths=None, *, reading=None, listening=None, reader=None):
                                  "source":path.name,"line":sentence.line,"sentence":sentence.text,
                                  "start":sentence.start+current.start()})
     return rows
+
+
+OF_PATTERNS = {
+    "proud of","afraid of","fond of","tired of","full of","aware of","sure of","scared of",
+    "think of","dream of","hear of","take care of","get rid of","make use of",
+    "instead of","because of","in front of","in spite of","out of","on top of",
+    "a copy of","a pair of","a piece of","a cup of","a bottle of","a lot of","lots of",
+    "plenty of","a number of","a kind of","part of","one of","of course","of all",
+}
+
+
+def of_review(paths=None, *, reading=None, listening=None, reader=None):
+    """摘出实际出现的 of 搭配与待人工复核的相邻词。"""
+    from vocab_lab import WORD as TOKEN, input_groups
+    from context_search import split_sentences
+    rows = []
+    for skill, group in input_groups(paths, reading=reading, listening=listening).items():
+        for path in sorted(group):
+            content = reader(path) if reader else path.read_text(encoding="utf-8-sig")
+            for sentence in split_sentences(content):
+                tokens = list(TOKEN.finditer(sentence.text))
+                words = [token.group().lower().replace("’","'") for token in tokens]
+                for i, word in enumerate(words):
+                    if word != "of":
+                        continue
+                    def contiguous(start,end):
+                        return all(not sentence.text[tokens[j].end():tokens[j+1].start()].strip()
+                                   for j in range(start,end-1))
+                    candidates = []
+                    for start in range(max(0,i-3), i+1):
+                        for end in range(i+1,min(len(tokens),i+2)+1):
+                            pattern = " ".join(words[start:end])
+                            if pattern in OF_PATTERNS and contiguous(start,end):
+                                candidates.append((end-start,start,end,pattern))
+                    if candidates:
+                        _, start, end, pattern = max(candidates)
+                        status = "已收录常见搭配"
+                    else:
+                        start = i-1 if i and contiguous(i-1,i+1) else i
+                        end = i+2 if i+1 < len(tokens) and contiguous(i,i+2) else i+1
+                        pattern = " ".join(words[start:end])
+                        status = "相邻词；需教师复核"
+                    phrase = sentence.text[tokens[start].start():tokens[end-1].end()]
+                    rows.append({"teaching_level":"PET（B1）","focus":"of 搭配",
+                                 "pattern":pattern,"phrase":phrase,"status":status,
+                                 "previous_word":tokens[i-1].group() if i and contiguous(i-1,i+1) else "",
+                                 "following_word":tokens[i+1].group() if i+1<len(tokens) and contiguous(i,i+2) else "",
+                                 "skill":skill,"source":path.name,"line":sentence.line,
+                                 "sentence":sentence.text,"start":sentence.start+tokens[i].start()})
+    return rows

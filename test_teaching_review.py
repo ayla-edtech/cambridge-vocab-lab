@@ -54,3 +54,15 @@ class TeachingReviewTests(unittest.TestCase):
             self.assertIn("提示",rows[2]["note"])
             self.assertEqual(rows[0]["skill"],"reading")
             self.assertEqual(rows[0]["sentence"],"An hour, a university, an apple and a useful tool.")
+
+    def test_of_collocations_longest_matches_and_unconfirmed_contexts(self):
+        from teaching_review import of_review
+        with tempfile.TemporaryDirectory() as root:
+            p=Path(root)/"listening.txt"
+            p.write_text("I am proud of you. Instead of tea, I bought a copy of a book. Of course. The colour of the wall.",encoding="utf-8")
+            rows=of_review(listening=[p])
+            self.assertEqual([r["pattern"] for r in rows],["proud of","instead of","a copy of","of course","colour of the"])
+            self.assertTrue(all(r["status"]=="已收录常见搭配" for r in rows[:4]))
+            self.assertIn("需教师复核",rows[4]["status"])
+            self.assertEqual(rows[0]["following_word"],"you")
+            self.assertTrue(all(r["skill"]=="listening" for r in rows))
