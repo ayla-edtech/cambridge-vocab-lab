@@ -42,3 +42,15 @@ class TeachingReviewTests(unittest.TestCase):
             self.assertIn("KET",rows["an"]["teaching_level"])
             self.assertIn("PET",rows["of"]["teaching_level"])
             self.assertEqual(protected_frequency([]),[])
+
+    def test_article_review_preserves_real_context_and_sound_examples(self):
+        from teaching_review import article_review
+        with tempfile.TemporaryDirectory() as root:
+            p=Path(root)/"reading.txt"
+            p.write_text("An hour, a university, an apple and a useful tool. A: answer. An FBI agent.",encoding="utf-8")
+            rows=article_review(reading=[p])
+            self.assertEqual([r["phrase"] for r in rows],["An hour","a university","an apple","a useful","An FBI"])
+            self.assertEqual([r["suggested_article"] for r in rows],["an","a","an","a","an"])
+            self.assertIn("提示",rows[2]["note"])
+            self.assertEqual(rows[0]["skill"],"reading")
+            self.assertEqual(rows[0]["sentence"],"An hour, a university, an apple and a useful tool.")

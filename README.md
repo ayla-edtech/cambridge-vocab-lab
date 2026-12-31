@@ -225,3 +225,7 @@ python vocab_lab.py --reading examples/reading.txt --hide-words a,an,the,of -o f
 ### 重点基础词保护
 
 a、an、of 即使在普通词频表中设置隐藏，也会自动存入独立的重点基础词表。学生可以据此复习 KET 的冠词辨析，以及 PET 的介词搭配；级别是教学建议，并非官方考频认定。
+
+### KET 冠词辨析摘录
+
+a 和 an 的选择取决于下一个词的起始音素，而不是单纯看首字母。例如 an hour、a university。程序摘录真实语料中的冠词和下一词，并提示已知例词规律；其他词的读音仍需教师核对。

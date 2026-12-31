@@ -34,3 +34,46 @@ def protected_frequency(rows):
          "teaching_focus": PROTECTED[row["word"]][1]}
         for row in rows if row["word"] in PROTECTED
     ]
+
+
+# 明确例词可提示发音规律；其他词只按拼写提示人工检查。
+VOWEL_SOUND_EXAMPLES = {"hour", "hours", "honest", "honour", "honor", "heir", "mba", "fbi"}
+CONSONANT_SOUND_EXAMPLES = {"university", "uniform", "useful", "usual", "unique", "unit",
+                            "european", "one", "once", "unicorn", "user"}
+
+
+def article_hint(following: str) -> tuple[str, str]:
+    word = following.lower()
+    if word in VOWEL_SOUND_EXAMPLES:
+        return "an", "例词以元音音素开头"
+    if word in CONSONANT_SOUND_EXAMPLES:
+        return "a", "例词以辅音音素开头"
+    if following.isupper():
+        return "", "缩写读音需人工复核"
+    return ("an" if word[:1] in "aeiou" else "a"), "仅拼写提示；请核对实际发音"
+
+
+def article_review(paths=None, *, reading=None, listening=None, reader=None):
+    """从实际语料摘出 a/an 与紧随其后的词及例句。"""
+    from vocab_lab import WORD as TOKEN, input_groups
+    from context_search import split_sentences
+    rows = []
+    for skill, group in input_groups(paths, reading=reading, listening=listening).items():
+        for path in sorted(group):
+            content = reader(path) if reader else path.read_text(encoding="utf-8-sig")
+            for sentence in split_sentences(content):
+                tokens = list(TOKEN.finditer(sentence.text))
+                for current, following in zip(tokens, tokens[1:]):
+                    article = current.group().lower()
+                    if article not in {"a","an"}:
+                        continue
+                    if sentence.text[current.end():following.start()].strip():
+                        continue
+                    expected, note = article_hint(following.group())
+                    rows.append({"teaching_level":"KET（A2）","focus":"a/an 冠词辨析",
+                                 "article":article,"following_word":following.group(),
+                                 "phrase":sentence.text[current.start():following.end()],
+                                 "suggested_article":expected,"note":note,"skill":skill,
+                                 "source":path.name,"line":sentence.line,"sentence":sentence.text,
+                                 "start":sentence.start+current.start()})
+    return rows
