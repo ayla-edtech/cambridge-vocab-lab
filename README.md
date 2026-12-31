@@ -349,3 +349,7 @@ python vocab_lab.py --reading examples/reading.txt --pos-list pos_annotations_ex
 ```sh
 python vocab_lab.py --reading examples/reading.txt --target-list learning_targets_stage_example.csv --target-practice --learning-stage exam_prep
 ```
+
+## 词频筛选阈值
+
+教师可以设置最低出现次数。达到阈值的词会保留在展示结果中，但原始词频不会丢失，方便之后根据教学需要调整。
