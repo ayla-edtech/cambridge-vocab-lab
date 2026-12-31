@@ -197,3 +197,5 @@ python vocab_lab.py --reading examples/reading.txt --compound-context
 ## 考试文本清理
 
 独占一行的题号不属于学习词汇。清理规则可以标记这类行，而不会去掉正文中的数字或移动原文位置。
+
+可选排除独立页码、试卷题头及页脚。例如 Page 2 of 8、Reading Part 1 等。规则只匹配完整行，不会删除正文中正常出现的相似表达。

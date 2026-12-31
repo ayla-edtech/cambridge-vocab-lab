@@ -5,6 +5,9 @@ from dataclasses import dataclass
 import re
 
 QUESTION_NUMBER = re.compile(r"\s*(?:\d{1,3}[.)]?|\(\d{1,3}\))\s*")
+PAGE_NUMBER = re.compile(r"\s*page\s+\d+(?:\s+of\s+\d+)?\s*", re.I)
+HEADING = re.compile(r"\s*(?:(?:reading|listening|writing|speaking)\s+part\s+\d+|test\s+\d+|turn\s+over|end\s+of\s+(?:test|paper))\s*", re.I)
+
 
 
 @dataclass(frozen=True)
@@ -14,14 +17,20 @@ class ExcludedLine:
     original: str
 
 
-def filter_text(text: str) -> tuple[str, list[ExcludedLine]]:
+def filter_text(text: str, *, remove_layout: bool = False) -> tuple[str, list[ExcludedLine]]:
     """仅屏蔽独占一行的题号，保留正文中数字相关单词。"""
     result = []
     excluded = []
     for number, line in enumerate(text.splitlines(keepends=True), 1):
         original = line.rstrip("\r\n")
-        if QUESTION_NUMBER.fullmatch(original):
-            excluded.append(ExcludedLine(number, "题号", original))
+        reason = "题号" if QUESTION_NUMBER.fullmatch(original) else None
+        if remove_layout and not reason:
+            if PAGE_NUMBER.fullmatch(original):
+                reason = "页码"
+            elif HEADING.fullmatch(original):
+                reason = "题头或页脚"
+        if reason:
+            excluded.append(ExcludedLine(number, reason, original))
             result.append(" " * len(original) + line[len(original):])
         else:
             result.append(line)

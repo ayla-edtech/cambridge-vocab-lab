@@ -11,3 +11,11 @@ class TextFilterTests(unittest.TestCase):
         self.assertEqual(len(clean),len(text))
         self.assertIn("I have 2 books.",clean)
         self.assertEqual(clean.index("Next question"),text.index("Next question"))
+
+    def test_layout_optional_and_conservative(self):
+        text = "Page 2 of 8\nReading Part 1\nTest 2\nTurn over\nWe will turn over the page.\nI read page 3.\n"
+        clean, rows = filter_text(text, remove_layout=True)
+        self.assertEqual([r.reason for r in rows], ["页码","题头或页脚","题头或页脚","题头或页脚"])
+        self.assertIn("We will turn over the page.",clean)
+        self.assertIn("I read page 3.",clean)
+        self.assertEqual(filter_text(text)[1],[])
