@@ -84,6 +84,8 @@ def article_review(paths=None, *, reading=None, listening=None, reader=None):
 OF_PATTERNS = {
     "proud of","afraid of","fond of","tired of","full of","aware of","sure of","scared of",
     "think of","dream of","hear of","take care of","get rid of","make use of",
+    "thought of","dreamed of","dreamt of","heard of","consist of","consists of","consisted of",
+    "made of","made up of","capable of",
     "instead of","because of","in front of","in spite of","out of","on top of",
     "a copy of","a pair of","a piece of","a cup of","a bottle of","a lot of","lots of",
     "plenty of","a number of","a kind of","part of","one of","of course","of all",

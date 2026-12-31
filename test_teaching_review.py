@@ -8,6 +8,14 @@ from teaching_review import filter_frequency, parse_hidden_words
 
 
 class TeachingReviewTests(unittest.TestCase):
+    def test_more_pet_collocations_with_inflections(self):
+        from teaching_review import of_review
+        with tempfile.TemporaryDirectory() as root:
+            p=Path(root)/"sample.txt"
+            p.write_text("The team consists of five players. I thought of an idea. It is made up of parts.",encoding="utf-8")
+            self.assertEqual([r["pattern"] for r in of_review([p])],["consists of","thought of","made up of"])
+
+
     def test_article_hint_initialism_and_ambiguous_acronym(self):
         from teaching_review import article_hint
         self.assertEqual(article_hint("MRI")[0],"an")
