@@ -3,6 +3,21 @@ from text_filter import filter_text
 
 
 class TextFilterTests(unittest.TestCase):
+    def test_filtered_corpus_preserves_crlf_context_offsets(self):
+        from text_filter import FilteredCorpus
+        from context_search import search_context
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as root:
+            p=Path(root)/"sample.txt"
+            text="Reading Part 1\r\nWe walked."
+            p.write_bytes(text.encode("utf-8"))
+            corpus=FilteredCorpus(remove_layout=True)
+            row=search_context("walk",[p],reader=corpus.read)[0]
+            self.assertEqual(text[row["start"]:row["end"]],"walked")
+            self.assertEqual(corpus.audit[0]["line"],1)
+
+
     def test_overlapping_ranges_are_merged(self):
         from text_filter import parse_line_ranges
         self.assertEqual(parse_line_ranges("5-7,2-5,2,8,12"),((2,8),(12,12)))

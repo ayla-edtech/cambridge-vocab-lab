@@ -86,7 +86,8 @@ class FilteredCorpus:
     def read(self, path):
         path = path.resolve()
         if path not in self.cache:
-            cleaned, rows = filter_text(path.read_text(encoding="utf-8-sig"), **self.options)
+            from context_search import read_original
+            cleaned, rows = filter_text(read_original(path), **self.options)
             self.cache[path] = cleaned
             self.audit.extend({"source": path.name, "line": row.line, "reason": row.reason,
                                "original": row.original} for row in rows)
