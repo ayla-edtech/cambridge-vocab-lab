@@ -50,4 +50,6 @@ def parse_named_text(spec):
     name=name.strip()
     if not name or not re.fullmatch(r"[\w -]{1,60}",name,flags=re.UNICODE):
         raise ValueError("文本名称仅可使用文字、数字、空格、横线和下划线。")
+    if name.upper() in {"CON","PRN","AUX","NUL",*(f"COM{i}" for i in range(1,10)),*(f"LPT{i}" for i in range(1,10))}:
+        raise ValueError("该材料名称在 Windows 中为保留名称，请重新命名。")
     return skill,name+".txt"

@@ -7,6 +7,14 @@ from pathlib import Path
 
 
 class PasteInputTests(unittest.TestCase):
+    def test_named_material_rejects_windows_reserved_filename(self):
+        from paste_input import parse_named_text
+        for name in ("CON","nul","COM1","LPT9"):
+            with self.assertRaises(ValueError):
+                parse_named_text("reading:"+name)
+        self.assertEqual(parse_named_text("reading:练习一"),("reading","练习一.txt"))
+
+
     def test_block_delimiter_allows_surrounding_spaces(self):
         from io import StringIO
         from paste_input import read_pasted_block
