@@ -327,3 +327,7 @@ python vocab_lab.py --reading examples/reading.txt --pos-list pos_annotations_ex
 python vocab_lab.py --reading examples/reading.txt --pos-list pos_annotations_example.csv --pos-context book
 python vocab_lab.py --reading examples/reading.txt --pos-list pos_annotations_example.csv --pos-summary
 ```
+
+## 词汇掌握要求
+
+一个词在考试材料中出现，不一定要求学生能熟练写出。教师可以分别标记认读、听辨、拼写和主动表达的学习目标。这四种能力不自动互相替代。
