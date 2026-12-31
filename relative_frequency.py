@@ -12,3 +12,17 @@ def document_totals(paths=None, *, reading=None, listening=None, reader=None, hy
             rows.append({"source":path.name,"skill":skill,
                          "token_count":len(tokenize(text,hyphen_mode=hyphen_mode))})
     return rows
+
+
+def per_thousand(count: int, total: int) -> float | None:
+    """每千词出现次数；空语料无有效比例。"""
+    if total < 0 or count < 0 or count > total:
+        raise ValueError("词频不能为负数或超过总词数。")
+    return round(count * 1000 / total, 3) if total else None
+
+
+def relative_rows(rows, documents):
+    """为完整词频表增加总语料词数及每千词频次。"""
+    total = sum(row["token_count"] for row in documents)
+    return [{**row,"corpus_tokens":total,"per_1000":per_thousand(row["frequency"],total)}
+            for row in rows]

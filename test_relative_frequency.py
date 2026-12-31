@@ -14,3 +14,12 @@ class RelativeFrequencyTests(unittest.TestCase):
             self.assertEqual(rows,[{"source":"a.txt","skill":"reading","token_count":3},
                                    {"source":"b.txt","skill":"listening","token_count":2}])
             self.assertEqual(document_totals(reading=[a])[0]["token_count"],4)
+
+    def test_per_thousand_uses_full_corpus_denominator(self):
+        from relative_frequency import relative_rows, per_thousand
+        rows=relative_rows([{"word":"book","frequency":3}],[{"token_count":100},{"token_count":200}])
+        self.assertEqual(rows[0]["corpus_tokens"],300)
+        self.assertEqual(rows[0]["per_1000"],10.0)
+        self.assertEqual(per_thousand(1,3),333.333)
+        with self.assertRaises(ValueError):
+            per_thousand(4,3)
