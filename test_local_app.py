@@ -45,3 +45,10 @@ class LocalAppTests(unittest.TestCase):
         self.assertEqual(by_word["walk"]["frequency"],3)
         self.assertIn("part-time",by_word)
         self.assertNotIn("reading",by_word)
+
+    def test_form_search_context_preserves_actual_forms(self):
+        from local_app import analyze_form
+        rows=analyze_form({"reading":"I saw it. I see it.","listening":"She sees it.",
+                           "query":"see","confirmed":"yes"})
+        self.assertEqual([r["word_form"] for r in rows],["see","sees"])
+        self.assertTrue(all("highlighted_sentence" in r for r in rows))
