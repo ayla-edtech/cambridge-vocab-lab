@@ -52,3 +52,29 @@ class POSAnnotationTests(unittest.TestCase):
             self.assertEqual(rows[0]["confirmed_pos"],"")
             with self.assertRaises(ValueError):
                 apply_context_confirmations(rows,[{**rows[0],"start":999,"confirmed_pos":"noun"}])
+
+    def test_category_totals_and_cli_confirmation(self):
+        from pos_annotations import pos_category_summary
+        import subprocess,sys,tempfile
+        records=[POSAnnotation("book","noun","书","教师"),POSAnnotation("book","verb","预订","教师")]
+        summary=pos_category_summary([{"word":"book","frequency":2},{"word":"go","frequency":1}],records)
+        self.assertEqual(sum(r["token_count"] for r in summary),3)
+        with tempfile.TemporaryDirectory() as root:
+            p,l,out,confirmed=[Path(root)/name for name in ("text.txt","pos.csv","out.csv","confirmed.csv")]
+            p.write_text("Read a book. Book a room.",encoding="utf-8")
+            l.write_text("word,pos,sense,source\nbook,noun,书,教师\nbook,verb,预订,教师\n",encoding="utf-8")
+            cmd=[sys.executable,"vocab_lab.py",str(p),"--pos-list",str(l),"-o",str(out)]
+            subprocess.run(cmd+["--pos-context","book"],check=True,capture_output=True)
+            with out.open(encoding="utf-8-sig",newline="") as f:
+                reader=csv.DictReader(f)
+                fields=reader.fieldnames
+                rows=list(reader)
+            rows[0]["confirmed_pos"]="noun"
+            with confirmed.open("w",encoding="utf-8-sig",newline="") as f:
+                writer=csv.DictWriter(f,fieldnames=fields);writer.writeheader();writer.writerows(rows)
+            subprocess.run(cmd+["--pos-context","book","--pos-confirmations",str(confirmed)],check=True,capture_output=True)
+            with out.open(encoding="utf-8-sig",newline="") as f:
+                self.assertEqual(next(csv.DictReader(f))["confirmed_pos"],"noun")
+            subprocess.run(cmd+["--pos-summary"],check=True,capture_output=True)
+            with out.open(encoding="utf-8-sig",newline="") as f:
+                self.assertEqual(sum(int(r["token_count"]) for r in csv.DictReader(f)),6)

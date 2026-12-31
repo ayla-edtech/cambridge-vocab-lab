@@ -113,3 +113,28 @@ def apply_context_confirmations(rows, confirmations):
         index[k]["confirmed_pos"]=pos
         index[k]["confirmed_sense"]=item.get("confirmed_sense","").strip()
     return list(index.values())
+
+
+def pos_category_summary(rows,records):
+    """单候选词性分类；多候选与未标注分别汇总，不重复累计。"""
+    from collections import Counter
+    types,tokens=Counter(),Counter()
+    for row in annotate_pos(rows,records):
+        category=(row["pos_candidates"] if row["pos_status"]=="single_candidate"
+                  else row["pos_status"])
+        types[category]+=1
+        tokens[category]+=row["frequency"]
+    return [{"category":category,"label":POS_LABELS.get(category,{"multiple":"多候选","unmarked":"未标注"}.get(category,category)),
+             "unique_words":types[category],"token_count":tokens[category]}
+            for category in sorted(types)]
+
+
+def load_context_confirmations(path):
+    import csv
+    from pathlib import Path
+    with Path(path).open(encoding="utf-8-sig",newline="") as f:
+        reader=csv.DictReader(f)
+        needed={"source","skill","start","word_form","sentence","confirmed_pos","confirmed_sense"}
+        if not needed.issubset(reader.fieldnames or ()):
+            raise ValueError("教师确认表缺少必要字段。")
+        return list(reader)

@@ -317,3 +317,13 @@ python vocab_lab.py --reading examples/reading.txt --level-list level_annotation
 ### 结合原句确认词性
 
 词性复习表会列出实际句子、候选词性及教师确认栏。同一个 book 在不同原句中的词性可以分别确认，不会因一次标注而改变其他语境。
+
+### 导出词性复习与分类
+
+词性报告区分单一候选、多候选和未标注。分类频次不重复累计，教师可为原文语境填写确认栏，再导入确认结果。
+
+```sh
+python vocab_lab.py --reading examples/reading.txt --pos-list pos_annotations_example.csv --pos-report
+python vocab_lab.py --reading examples/reading.txt --pos-list pos_annotations_example.csv --pos-context book
+python vocab_lab.py --reading examples/reading.txt --pos-list pos_annotations_example.csv --pos-summary
+```
