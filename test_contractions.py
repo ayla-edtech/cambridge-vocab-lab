@@ -23,3 +23,18 @@ class ContractionTests(unittest.TestCase):
         self.assertEqual(contraction_status("she's"), "ambiguous")
         self.assertEqual(contraction_status("don't"), "known")
         self.assertEqual(contraction_status("James's"), "unlisted")
+
+    def test_preserve_original_spelling_and_context(self):
+        import tempfile
+        from pathlib import Path
+        from contractions import contraction_occurrences
+        with tempfile.TemporaryDirectory() as root:
+            p = Path(root) / "listening.txt"
+            original = "She’s here. I’m happy. Sam's bag is new."
+            p.write_text(original, encoding="utf-8")
+            rows = contraction_occurrences(listening=[p])
+            self.assertEqual([r["original"] for r in rows], ["She’s", "I’m"])
+            self.assertEqual(rows[0]["candidates"], "she is | she has")
+            self.assertEqual(rows[0]["status"], "ambiguous")
+            self.assertEqual(rows[1]["skill"], "listening")
+            self.assertEqual(original[rows[0]["start"]:rows[0]["end"]], "She’s")

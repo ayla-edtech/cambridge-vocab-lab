@@ -65,3 +65,32 @@ def expansion_candidates(word: str) -> tuple[str, ...]:
 def contraction_status(word: str) -> str:
     candidates = expansion_candidates(word)
     return "ambiguous" if len(candidates) > 1 else "known" if candidates else "unlisted"
+
+
+def contraction_occurrences(paths=None, *, reading=None, listening=None):
+    """定位已收录缩略形式，保留原文拼写、语境及候选。"""
+    from vocab_lab import WORD, input_groups
+    from context_search import split_sentences
+
+    rows = []
+    for skill, members in input_groups(paths, reading=reading, listening=listening).items():
+        for path in sorted(members):
+            for sentence in split_sentences(path.read_text(encoding="utf-8-sig")):
+                for match in WORD.finditer(sentence.text):
+                    original = match.group()
+                    candidates = expansion_candidates(original)
+                    if candidates:
+                        rows.append({
+                            "word_form": original.lower().replace("’", "'"),
+                            "original": original,
+                            "candidates": " | ".join(candidates),
+                            "status": contraction_status(original),
+                            "skill": skill,
+                            "source": path.name,
+                            "line": sentence.line,
+                            "sentence_index": sentence.index,
+                            "sentence": sentence.text,
+                            "start": sentence.start + match.start(),
+                            "end": sentence.start + match.end(),
+                        })
+    return rows

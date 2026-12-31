@@ -155,3 +155,7 @@ python vocab_lab.py --reading examples/reading.txt --listening examples/listenin
 同时收录主语和助动词组成的缩略形式，例如 we're、we are，I've、I have。原文实际拼写仍然保留，不强制替换。
 
 像 she's 和 I'd 这样的形式有不止一种展开方式。程序会显示所有收录的语法候选，帮助学生结合上下文区分，不直接认定其中一种。
+
+### 缩略形式的原文语境
+
+分析时会记录原文拼写、候选展开和对应句子。例如学生可以从语境观察 I'm 与 I am 的关系，也可以看到弯引号与直引号的实际写法。
