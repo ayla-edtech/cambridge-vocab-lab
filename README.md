@@ -159,3 +159,12 @@ python vocab_lab.py --reading examples/reading.txt --listening examples/listenin
 ### 缩略形式的原文语境
 
 分析时会记录原文拼写、候选展开和对应句子。例如学生可以从语境观察 I'm 与 I am 的关系，也可以看到弯引号与直引号的实际写法。
+
+### 导出缩略复习表
+
+两种表可分别导出实际词频和原文语境。即使缩略形式有多个展开候选，每实际出现一次也只计一次。
+
+```sh
+python vocab_lab.py --listening examples/listening.txt --contractions
+python vocab_lab.py --listening examples/listening.txt --contraction-context
+```

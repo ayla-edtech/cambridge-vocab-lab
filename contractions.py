@@ -94,3 +94,17 @@ def contraction_occurrences(paths=None, *, reading=None, listening=None):
                             "end": sentence.start + match.end(),
                         })
     return rows
+
+
+def contraction_frequency(paths=None, *, reading=None, listening=None):
+    """按规范化拼写统计实际出现频次，不把候选当成多个词。"""
+    from collections import Counter
+    occurrences = contraction_occurrences(paths, reading=reading, listening=listening)
+    totals = Counter(row["word_form"] for row in occurrences)
+    skills = Counter((row["word_form"], row["skill"]) for row in occurrences)
+    return [{"word_form": word, "frequency": count,
+             "reading_frequency": skills[word, "reading"],
+             "listening_frequency": skills[word, "listening"],
+             "candidates": " | ".join(expansion_candidates(word)),
+             "status": contraction_status(word)}
+            for word, count in sorted(totals.items(), key=lambda pair: (-pair[1], pair[0]))]

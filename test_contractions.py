@@ -38,3 +38,23 @@ class ContractionTests(unittest.TestCase):
             self.assertEqual(rows[0]["status"], "ambiguous")
             self.assertEqual(rows[1]["skill"], "listening")
             self.assertEqual(original[rows[0]["start"]:rows[0]["end"]], "She’s")
+
+    def test_frequency_and_context_exports(self):
+        import csv, subprocess, sys, tempfile
+        from pathlib import Path
+        from contractions import contraction_frequency
+        with tempfile.TemporaryDirectory() as root:
+            r, l, out = [Path(root) / name for name in ("read.txt", "listen.txt", "out.csv")]
+            r.write_text("We can't stay. She’s here.", encoding="utf-8")
+            l.write_text("I can’t go.", encoding="utf-8")
+            counts = {x["word_form"]: x for x in contraction_frequency(reading=[r], listening=[l])}
+            self.assertEqual(counts["can't"]["frequency"], 2)
+            self.assertEqual(counts["can't"]["reading_frequency"], 1)
+            self.assertEqual(counts["she's"]["frequency"], 1)
+            for mode, expected in [("--contractions", "frequency"), ("--contraction-context", "sentence")]:
+                subprocess.run([sys.executable, "vocab_lab.py", "--reading", str(r), "--listening",
+                                str(l), mode, "-o", str(out)], check=True, capture_output=True)
+                with out.open(encoding="utf-8-sig", newline="") as f:
+                    reader = csv.DictReader(f)
+                    self.assertIn(expected, reader.fieldnames)
+                    self.assertTrue(list(reader))

@@ -10,6 +10,7 @@ from pathlib import Path
 from lemma import coverage_status, known_forms, normalize
 from custom_lexicon import CustomLexicon, export_families, load_families
 from context_search import search_context
+from contractions import contraction_frequency, contraction_occurrences
 
 WORD = re.compile(r"[A-Za-z]+(?:['’][A-Za-z]+)*")
 
@@ -158,13 +159,15 @@ def main() -> None:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--search", metavar="WORD", help="Find observed spellings of one known word family")
     mode.add_argument("--context", metavar="WORD", help="查找词族在原文中的实际句子")
+    mode.add_argument("--contractions", action="store_true", help="导出常见缩略形式统计")
+    mode.add_argument("--contraction-context", action="store_true", help="导出缩略形式出现的原文")
     parser.add_argument("--context-skill", choices=["reading", "listening", "unclassified"], action="append")
     parser.add_argument("--context-confirmed-only", action="store_true", help="排除需复核词形")
     mode.add_argument("--coverage", action="store_true", help="Report unlisted or ambiguous spellings")
     mode.add_argument("--export-custom-families", action="store_true", help="导出标准化自定义词族表")
     parser.add_argument("-o", "--output", type=Path, help="CSV output (default: frequency.csv or word_search.csv)")
     args = parser.parse_args()
-    output = args.output or Path("context.csv" if args.context is not None else "custom_families.csv" if args.export_custom_families else "word_search.csv" if args.search is not None else "coverage.csv" if args.coverage else "frequency.csv")
+    output = args.output or Path("contractions.csv" if args.contractions else "contraction_context.csv" if args.contraction_context else "context.csv" if args.context is not None else "custom_families.csv" if args.export_custom_families else "word_search.csv" if args.search is not None else "coverage.csv" if args.coverage else "frequency.csv")
     all_paths = args.sources + args.reading + args.listening
     if not all_paths and not args.export_custom_families:
         parser.error("Provide at least one text file.")
@@ -179,6 +182,17 @@ def main() -> None:
         if args.export_custom_families:
             export_families(list(lexicon.families), output)
             print(f"已导出词族表：{output}")
+            return
+        if args.contractions or args.contraction_context:
+            if args.contraction_context:
+                rows = contraction_occurrences(args.sources, reading=args.reading, listening=args.listening)
+                fields = ["word_form", "original", "candidates", "status", "skill", "source", "line",
+                          "sentence_index", "sentence", "start", "end"]
+            else:
+                rows = contraction_frequency(args.sources, reading=args.reading, listening=args.listening)
+                fields = ["word_form", "frequency", "reading_frequency", "listening_frequency", "candidates", "status"]
+            write_csv(rows, output, fieldnames=fields)
+            print(f"已保存缩略形式表：{output}")
             return
         if args.context is not None:
             rows = search_context(args.context, args.sources, reading=args.reading, listening=args.listening,
