@@ -337,3 +337,7 @@ python vocab_lab.py --reading examples/reading.txt --pos-list pos_annotations_ex
 ### 细分到词形、词性与义项
 
 例如 book 作为动词表示“预订”时，可以单独设定主动表达目标；books 这一复数形式则可以设定拼写目标。教师可使用[详细掌握要求模板](learning_targets_detailed_example.csv)分别登记。
+
+### 按学习阶段设置要求
+
+基础、强化、考前复习可以使用不同目标。例如基础阶段先练认读和听辨，考前再补拼写和主动表达。教师可使用[分阶段模板](learning_targets_stage_example.csv)调整，不需要修改原始词频。

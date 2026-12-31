@@ -17,6 +17,8 @@ def parse_targets(value):
 
 TARGET_FIELDS=("word","targets","source")
 DETAILED_TARGET_FIELDS=TARGET_FIELDS+("form","pos","sense")
+STAGE_TARGET_FIELDS=DETAILED_TARGET_FIELDS+("stage",)
+STAGES={"foundation":"基础","reinforcement":"强化","exam_prep":"考前复习"}
 
 
 @dataclass(frozen=True)
@@ -27,6 +29,7 @@ class LearningTarget:
     form:str=""
     pos:str=""
     sense:str=""
+    stage:str=""
 
     @classmethod
     def from_row(cls,row):
@@ -40,7 +43,10 @@ class LearningTarget:
         from pos_annotations import POS_LABELS
         if (form and not WORD.fullmatch(form)) or (pos and pos not in POS_LABELS):
             raise ValueError("具体词形或词性字段无效。")
-        return cls(word,parse_targets(row["targets"]),source,form,pos,sense)
+        stage=row.get("stage","").strip().lower()
+        if stage and stage not in STAGES:
+            raise ValueError("学习阶段应为 foundation、reinforcement 或 exam_prep。")
+        return cls(word,parse_targets(row["targets"]),source,form,pos,sense,stage)
 
 
 def load_targets(path):
@@ -51,7 +57,7 @@ def load_targets(path):
     with Path(path).open(encoding="utf-8-sig",newline="") as f:
         reader=csv.DictReader(f)
         fields=tuple(reader.fieldnames or ())
-        if fields not in (TARGET_FIELDS,DETAILED_TARGET_FIELDS):
+        if fields not in (TARGET_FIELDS,DETAILED_TARGET_FIELDS,STAGE_TARGET_FIELDS):
             raise ValueError("掌握要求表字段不正确。")
         for line,row in enumerate(reader,2):
             try:
@@ -67,10 +73,13 @@ def load_targets(path):
     return rows
 
 
-def target_for_word(word, records, *, form="",pos="",sense=""):
+def target_for_word(word, records, *, form="",pos="",sense="",stage=""):
     """查询原词的明确教师标签，不依据词频直接推断。"""
+    if stage and stage not in STAGES:
+        raise ValueError("学习阶段无效。")
     return tuple(sorted({target for item in records if item.word==word.lower() and
                          (not item.form or item.form==form.lower()) and
                          (not item.pos or item.pos==pos.lower()) and
-                         (not item.sense or item.sense==sense)
+                         (not item.sense or item.sense==sense) and
+                         (not item.stage or item.stage==stage)
                          for target in item.targets}))
