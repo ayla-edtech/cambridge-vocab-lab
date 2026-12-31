@@ -5,6 +5,18 @@ from student_progress import ProgressStore
 
 
 class StudentProgressTests(unittest.TestCase):
+    def test_inconsistent_history_is_rejected_on_reload(self):
+        import tempfile,json
+        from pathlib import Path
+        from student_progress import ProgressStore
+        with tempfile.TemporaryDirectory() as root:
+            p=Path(root)/"progress.json"
+            data={"S-001":{"book":{"status":"mastered","last_review":"2026-01-01","history":[{"date":"2026-01-01","status":"review"}]}}}
+            p.write_text(json.dumps(data),encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"不一致"):
+                ProgressStore(p)
+
+
     def test_individualized_review_rejects_duplicate_word_rows(self):
         import tempfile
         from pathlib import Path

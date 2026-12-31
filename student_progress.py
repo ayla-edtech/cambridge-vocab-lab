@@ -28,6 +28,23 @@ class ProgressStore:
                 validate_student_id(student_id)
                 if not isinstance(records,dict):
                     raise ValueError("匿名学生的词汇记录格式无效。")
+                from datetime import date
+                for word, record in records.items():
+                    if not WORD.fullmatch(word) or not isinstance(record,dict) or record.get("status") not in STATUSES:
+                        raise ValueError("词汇学习状态格式无效。")
+                    history=record.get("history")
+                    if not isinstance(history,list) or not history:
+                        raise ValueError("复习历史记录缺失。")
+                    previous=""
+                    for event in history:
+                        if not isinstance(event,dict) or event.get("status") not in STATUSES:
+                            raise ValueError("复习历史状态无效。")
+                        current=event.get("date","")
+                        if not isinstance(current,str) or date.fromisoformat(current).isoformat()!=current or current<previous:
+                            raise ValueError("复习历史日期无效。")
+                        previous=current
+                    if record.get("last_review")!=previous or record["status"]!=history[-1]["status"]:
+                        raise ValueError("当前学习状态与复习历史不一致。")
         else:
             self.data={}
 
