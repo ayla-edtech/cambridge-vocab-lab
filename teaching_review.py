@@ -127,3 +127,14 @@ def of_review(paths=None, *, reading=None, listening=None, reader=None):
                                  "skill":skill,"source":path.name,"line":sentence.line,
                                  "sentence":sentence.text,"start":sentence.start+tokens[i].start()})
     return rows
+
+
+GRAMMAR_FIELDS = ["teaching_level", "focus", "phrase", "article", "following_word", "suggested_article",
+                  "note", "pattern", "status", "previous_word", "skill", "source", "line", "sentence", "start"]
+
+
+def grammar_review(paths=None, *, reading=None, listening=None, reader=None):
+    """独立的基础词语法、搭配复习摘录。"""
+    articles = article_review(paths, reading=reading, listening=listening, reader=reader)
+    of_rows = of_review(paths, reading=reading, listening=listening, reader=reader)
+    return articles + of_rows

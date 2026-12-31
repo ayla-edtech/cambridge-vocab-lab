@@ -233,3 +233,11 @@ a 和 an 的选择取决于下一个词的起始音素，而不是单纯看首�
 ### PET 介词搭配摘录
 
 程序重点寻找 proud of、instead of、a copy of 等常见搭配，并保留实际句子。没有命中内置搭配的 of 也会摘出前后相邻词，供教师判断是否值得复习。
+
+### 单独导出语法复习摘录
+
+隐藏基础词后，除了完整词频和重点词表，程序还会自动生成含 a/an 及 of 实际例句的独立复习摘录。也可以不运行普通词频统计，单独导出：
+
+```sh
+python vocab_lab.py --reading examples/reading.txt --grammar-review -o grammar_review.csv
+```

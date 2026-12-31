@@ -66,3 +66,20 @@ class TeachingReviewTests(unittest.TestCase):
             self.assertIn("需教师复核",rows[4]["status"])
             self.assertEqual(rows[0]["following_word"],"you")
             self.assertTrue(all(r["skill"]=="listening" for r in rows))
+
+    def test_independent_grammar_export_survives_hidden_words(self):
+        with tempfile.TemporaryDirectory() as root:
+            p,out=Path(root)/"reading.txt",Path(root)/"freq.csv"
+            p.write_text("An hour later, I bought a copy of a book. I am proud of you.",encoding="utf-8")
+            subprocess.run([sys.executable,"vocab_lab.py",str(p),"--hide-words","a,an,the,of","-o",str(out)],check=True,capture_output=True)
+            with out.open(encoding="utf-8-sig",newline="") as f:
+                self.assertTrue({"a","an","of","the"}.isdisjoint(r["word"] for r in csv.DictReader(f)))
+            with out.with_name("freq_grammar.csv").open(encoding="utf-8-sig",newline="") as f:
+                review=list(csv.DictReader(f))
+            self.assertIn("An hour",[r["phrase"] for r in review])
+            self.assertIn("a copy of",[r["phrase"] for r in review])
+            self.assertIn("proud of",[r["phrase"] for r in review])
+            self.assertTrue(all(r["sentence"] for r in review))
+            standalone=Path(root)/"review.csv"
+            subprocess.run([sys.executable,"vocab_lab.py",str(p),"--grammar-review","-o",str(standalone)],check=True,capture_output=True)
+            self.assertEqual(standalone.read_text(encoding="utf-8-sig"),out.with_name("freq_grammar.csv").read_text(encoding="utf-8-sig"))
