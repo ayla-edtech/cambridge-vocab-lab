@@ -58,11 +58,11 @@ def article_hint(following: str) -> tuple[str, str]:
 def article_review(paths=None, *, reading=None, listening=None, reader=None):
     """从实际语料摘出 a/an 与紧随其后的词及例句。"""
     from vocab_lab import WORD as TOKEN, input_groups
-    from context_search import split_sentences
+    from context_search import split_sentences, read_original
     rows = []
     for skill, group in input_groups(paths, reading=reading, listening=listening).items():
         for path in sorted(group):
-            content = reader(path) if reader else path.read_text(encoding="utf-8-sig")
+            content = reader(path) if reader else read_original(path)
             for sentence in split_sentences(content):
                 tokens = list(TOKEN.finditer(sentence.text))
                 for current, following in zip(tokens, tokens[1:]):
@@ -95,11 +95,11 @@ OF_PATTERNS = {
 def of_review(paths=None, *, reading=None, listening=None, reader=None):
     """摘出实际出现的 of 搭配与待人工复核的相邻词。"""
     from vocab_lab import WORD as TOKEN, input_groups
-    from context_search import split_sentences
+    from context_search import split_sentences, read_original
     rows = []
     for skill, group in input_groups(paths, reading=reading, listening=listening).items():
         for path in sorted(group):
-            content = reader(path) if reader else path.read_text(encoding="utf-8-sig")
+            content = reader(path) if reader else read_original(path)
             for sentence in split_sentences(content):
                 tokens = list(TOKEN.finditer(sentence.text))
                 words = [token.group().lower().replace("’","'") for token in tokens]

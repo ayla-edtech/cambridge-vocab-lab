@@ -8,6 +8,16 @@ from teaching_review import filter_frequency, parse_hidden_words
 
 
 class TeachingReviewTests(unittest.TestCase):
+    def test_standalone_grammar_report_crlf_offsets(self):
+        from teaching_review import grammar_review
+        with tempfile.TemporaryDirectory() as root:
+            p=Path(root)/"sample.txt"
+            text="First.\r\nAn hour of work."
+            p.write_bytes(text.encode("utf-8"))
+            rows=grammar_review([p])
+            self.assertEqual([text[r["start"]:r["start"]+2].lower() for r in rows],["an","of"])
+
+
     def test_more_pet_collocations_with_inflections(self):
         from teaching_review import of_review
         with tempfile.TemporaryDirectory() as root:
