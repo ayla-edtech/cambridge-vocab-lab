@@ -83,7 +83,8 @@ def part_frequency(records, *, reader=None, lemmatize=False, lexicon=None, hyphe
 
 def source_word_context(query, records, *, reader=None, lexicon=None, level=None, paper=None, test=None, part=None):
     """按原词搜索分级来源，并将实际词形与原句定位到试卷的 Part。"""
-    from context_search import search_context
+    from context_search import search_context,source_labels
+    labels=source_labels(records)
     if level:
         level = LEVELS.get(level.upper())
         if not level:
@@ -95,7 +96,7 @@ def source_word_context(query, records, *, reader=None, lexicon=None, level=None
             continue
         inputs = {"reading":[path]} if record.skill=="reading" else {"listening":[path]} if record.skill=="listening" else {"paths":[path]}
         for row in search_context(query,reader=reader,lexicon=lexicon,**inputs):
-            rows.append({**row,"level":record.level,"paper":record.paper,
+            rows.append({**row,"source":labels[path],"level":record.level,"paper":record.paper,
                          "test":record.test,"part":record.part})
     return rows
 

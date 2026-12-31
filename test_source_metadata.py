@@ -5,6 +5,18 @@ from source_metadata import FIELDS, SourceMetadata
 
 
 class SourceMetadataTests(unittest.TestCase):
+    def test_source_search_duplicate_names_have_distinct_labels(self):
+        from source_metadata import SourceMetadata,source_word_context
+        import tempfile
+        with tempfile.TemporaryDirectory() as root:
+            a,b=Path(root)/"a"/"same.txt",Path(root)/"b"/"same.txt"
+            for p in (a,b):
+                p.parent.mkdir()
+                p.write_text("book",encoding="utf-8")
+            records={p:SourceMetadata(p,"A2","原创","1","1","reading") for p in (a,b)}
+            self.assertEqual([r["source"] for r in source_word_context("book",records)],["same.txt [1]","same.txt [2]"])
+
+
     def test_numeric_part_order_is_natural(self):
         from source_metadata import SourceMetadata,part_frequency
         import tempfile
