@@ -10,8 +10,10 @@ class HyphenatedTests(unittest.TestCase):
         self.assertEqual(found[0].parts, ("part", "time"))
         self.assertEqual(text[found[0].start:found[0].end], "PART-time")
 
-    def test_no_partial_multi_hyphen_match(self):
-        self.assertEqual(find_compounds("state-of-the-art"), [])
+    def test_multi_hyphen_compounds_counted_once(self):
+        found = find_compounds("state-of-the-art and mother‑in-law.")
+        self.assertEqual([c.normalized for c in found], ["state-of-the-art", "mother-in-law"])
+        self.assertEqual(found[0].parts, ("state", "of", "the", "art"))
 
     def test_hyphen_variants_preserve_original_and_offsets(self):
         text = "part-time PART‐TIME part‑time. Two—words. Two–words."
