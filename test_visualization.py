@@ -3,6 +3,12 @@ from visualization import frequency_chart,bar_chart
 
 
 class VisualizationTests(unittest.TestCase):
+    def test_chart_rejects_nonfinite_and_boolean_data(self):
+        for value in (float("nan"),float("inf"),True):
+            with self.assertRaises(ValueError):
+                bar_chart("bad",[("word",value)])
+
+
     def test_frequency_chart_sorted_and_escaped(self):
         rows=[{"word":"park","frequency":2},{"word":"book","frequency":3},{"word":"<script>","frequency":1}]
         chart=frequency_chart(rows)

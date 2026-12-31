@@ -2,13 +2,14 @@
 from __future__ import annotations
 
 from html import escape
+from math import isfinite
 
 
 def bar_chart(title, values, *, unit="次", color="#3478A5"):
     """生成可离线查看的横向柱状图。"""
     if not values:
         return f"<p>{escape(title)}：没有数据。</p>"
-    if any(not isinstance(value,(int,float)) or value<0 for _,value in values):
+    if any(type(value) not in (int,float) or not isfinite(value) or value<0 for _,value in values):
         raise ValueError("柱状图需要非负数值。")
     height=64+36*len(values)
     maximum=max(value for _,value in values) or 1
