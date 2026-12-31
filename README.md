@@ -423,3 +423,11 @@ python vocab_lab.py --reading examples/reading.txt --bilingual-list bilingual_re
 ```sh
 python vocab_lab.py --paste -o frequency.csv
 ```
+
+### 分别粘贴阅读和听力
+
+阅读与听力可以分别粘贴，两段材料用独占一行的 ::END:: 结束。系统会分别统计对应技能，不会将两种材料混在一起。
+
+```sh
+python vocab_lab.py --paste-reading --paste-listening
+```

@@ -16,3 +16,13 @@ class PasteInputTests(unittest.TestCase):
                 rows={r["word"]:r for r in csv.DictReader(f)}
             self.assertEqual(rows["a"]["frequency"],"2")
             self.assertEqual(rows["a"]["sources"],"pasted.txt")
+
+    def test_reading_and_listening_paste_separate_blocks(self):
+        with tempfile.TemporaryDirectory() as root:
+            out=Path(root)/"out.csv"
+            subprocess.run([sys.executable,"vocab_lab.py","--paste-reading","--paste-listening","-o",str(out)],
+                           input="A book.\n::END::\nA school.\n::END::\n",text=True,check=True,capture_output=True)
+            with out.open(encoding="utf-8-sig",newline="") as f:
+                rows={r["word"]:r for r in csv.DictReader(f)}
+            self.assertEqual((rows["a"]["reading_frequency"],rows["a"]["listening_frequency"]),("1","1"))
+            self.assertEqual(rows["book"]["listening_frequency"],"0")
