@@ -104,3 +104,10 @@ python vocab_lab.py --reading examples/reading.txt --coverage -o coverage.csv
 - Extend the reading/listening classification to speaking and writing
 - User-provided CEFR and receptive/productive vocabulary annotations
 - Exportable review lists and a teacher-friendly interface
+
+## 自定义词族表
+
+教师可以参考 [词族表模板](custom_families_example.csv) 建立自己的词库。
+
+- 第一列填写原词，第二列填写变形，多个变形用空格分隔。
+- 每行表示一个词族。只填写确认过的词形，不要靠词尾直接推断。
