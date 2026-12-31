@@ -127,3 +127,7 @@ python vocab_lab.py --reading examples/reading.txt --lemmatize --custom-families
 ```sh
 python vocab_lab.py --custom-families custom_families_example.csv --export-custom-families -o my_families.csv
 ```
+
+## 原文定位
+
+原文定位以句子为单位，记录每句的顺序、所在行和字符起止位置。程序支持常见句末标点、换行以及部分常见缩写；复杂排版可能需要教师复核。
