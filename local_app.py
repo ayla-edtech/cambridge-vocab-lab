@@ -27,6 +27,7 @@ FORM = """<p>可直接粘贴文本，或选择本地 UTF-8 文本文件将内容
 </fieldset>
 <label for="query">搜索原词（选填，填写后查看原文语境）</label>
 <input id="query" name="query" type="text">
+<label for="query_skill">语境来源</label><select id="query_skill" name="query_skill"><option value="all">全部</option><option value="reading">阅读</option><option value="listening">听力</option></select>
 <label><input type="checkbox" name="confirmed" value="yes"> 排除歧义词形</label>
 <button type="submit">分析文本</button><button type="submit" name="format" value="csv">导出 CSV</button></form>
 <script>
@@ -49,6 +50,9 @@ def render_page(result="",params=None):
             form=form.replace(f'name="{name}" rows="7"></textarea>',
                               f'name="{name}" rows="7">{escape(params.get(name,""))}</textarea>')
         form=form.replace('name="query" type="text">',f'name="query" type="text" value="{escape(params.get("query",""),quote=True)}">')
+        skill=params.get("query_skill","all")
+        if skill in {"reading","listening"}:
+            form=form.replace(f'value="{skill}">',f'value="{skill}" selected>')
         for name in ("lemmatize","merge","clean","confirmed"):
             if params.get(name)=="yes":
                 form=form.replace(f'name="{name}" value="yes">',f'name="{name}" value="yes" checked>')
@@ -116,7 +120,10 @@ def analyze_form(params):
                 "listening":[materialize_text(directory,"listening.txt",listening)] if listening.strip() else []}
         reader=FilteredCorpus(remove_layout=True).read if params.get("clean")=="yes" else None
         if params.get("query","").strip():
-            return search_context(params["query"],**groups,reader=reader,
+            skill=params.get("query_skill","all")
+            if skill not in {"all","reading","listening"}:
+                raise ValueError("请选择有效的语境来源。")
+            return search_context(params["query"],**groups,reader=reader,skills=None if skill=="all" else [skill],
                                   include_ambiguous=params.get("confirmed")!="yes",
                                   hyphen_mode="merge" if params.get("merge")=="yes" else "split")
         return analyze(**groups,reader=reader,lemmatize=params.get("lemmatize")=="yes",

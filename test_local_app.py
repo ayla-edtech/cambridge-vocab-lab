@@ -5,6 +5,13 @@ from local_app import make_server
 
 
 class LocalAppTests(unittest.TestCase):
+    def test_form_search_can_select_reading_or_listening(self):
+        from local_app import analyze_form,render_page
+        params={"reading":"We walked.","listening":"I walk.","query":"walk","query_skill":"reading"}
+        self.assertEqual([r["skill"] for r in analyze_form(params)],["reading"])
+        self.assertIn('value="reading" selected',render_page(params=params))
+
+
     def test_form_merge_context_finds_complete_compound(self):
         from local_app import analyze_form
         rows=analyze_form({"reading":"A part‑time job. Take part.","query":"part-time","merge":"yes"})
