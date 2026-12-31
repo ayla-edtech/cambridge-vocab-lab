@@ -406,3 +406,12 @@ python student_progress.py review S-001 frequency.csv
 ### 缺释义提示
 
 实际语料中的词如果没有对应中文释义，复习表会保留该词并提示待补充，不自动编造译义。多义词可有多条释义，但每条引用的频次都是同一个词的原始次数，不能相加。
+
+### 中英遮挡自测
+
+可以只显示英文，让学生填写中文；也可以反过来练习主动提取英文。答案另存，缺释义的词暂不出题。
+
+```sh
+python vocab_lab.py --reading examples/reading.txt --bilingual-list bilingual_review_example.csv --bilingual-review
+python vocab_lab.py --reading examples/reading.txt --bilingual-list bilingual_review_example.csv --bilingual-test en-zh --answer-output answers.csv
+```

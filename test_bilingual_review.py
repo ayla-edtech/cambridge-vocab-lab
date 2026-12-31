@@ -45,3 +45,20 @@ class BilingualReviewTests(unittest.TestCase):
         self.assertEqual(annotated[0]["frequency"],3)
         selected=bilingual_rows(rows,records,{"book":{"pos":"verb"}})
         self.assertEqual([r["chinese"] for r in selected],["预订",""])
+
+    def test_self_test_hides_answer_and_exports_separately(self):
+        import subprocess,sys,tempfile
+        from bilingual_review import self_test,bilingual_rows,load_bilingual_entries
+        rows=bilingual_rows([{"word":"book","frequency":1},{"word":"missing","frequency":1}],
+                            load_bilingual_entries("bilingual_review_example.csv"),{"book":{"pos":"verb"}})
+        questions,answers=self_test(rows,"zh-en")
+        self.assertEqual(questions,[{"number":1,"prompt":"预订","pos":"verb","answer":""}])
+        self.assertEqual(answers[0]["answer"],"book")
+        with tempfile.TemporaryDirectory() as root:
+            p,out,key=[Path(root)/f for f in ("text.txt","test.csv","key.csv")]
+            p.write_text("book book unknown",encoding="utf-8")
+            subprocess.run([sys.executable,"vocab_lab.py",str(p),"--bilingual-list","bilingual_review_example.csv",
+                            "--bilingual-test","en-zh","--select-sense","book=预约","-o",str(out),
+                            "--answer-output",str(key)],check=True,capture_output=True)
+            self.assertNotIn("预订",out.read_text(encoding="utf-8-sig"))
+            self.assertIn("预订",key.read_text(encoding="utf-8-sig"))

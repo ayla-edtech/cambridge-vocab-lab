@@ -76,3 +76,18 @@ def bilingual_rows(rows, entries, selections=None):
                 output.append({**row,"chinese":entry.chinese,"pos":entry.pos,"sense":entry.sense,
                                "definition_source":entry.source,"definition_status":"候选释义" if len(candidates)>1 else "已收录释义"})
     return output
+
+
+def self_test(rows, direction):
+    """可打印自测：仅显示题目，答案单独返回。缺释义项不出题。"""
+    if direction not in {"en-zh","zh-en"}:
+        raise ValueError("自测方向应为 en-zh 或 zh-en。")
+    questions,answers=[],[]
+    for row in rows:
+        if not row.get("chinese"):
+            continue
+        number=len(questions)+1
+        prompt,answer=(row["word"],row["chinese"]) if direction=="en-zh" else (row["chinese"],row["word"])
+        questions.append({"number":number,"prompt":prompt,"pos":row["pos"],"answer":""})
+        answers.append({"number":number,"answer":answer,"sense":row["sense"]})
+    return questions,answers
