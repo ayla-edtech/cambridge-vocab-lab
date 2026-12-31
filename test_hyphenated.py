@@ -3,6 +3,19 @@ from hyphenated import find_compounds
 
 
 class HyphenatedTests(unittest.TestCase):
+    def test_merge_search_and_coverage_match_frequency(self):
+        from vocab_lab import search_forms,coverage_report
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as root:
+            p=Path(root)/"sample.txt"
+            p.write_text("part-time part‑time",encoding="utf-8")
+            base,rows=search_forms("part‑time",[p],hyphen_mode="merge")
+            self.assertEqual(base,"part-time")
+            self.assertEqual(rows[0]["frequency"],2)
+            self.assertEqual([r["word"] for r in coverage_report([p],hyphen_mode="merge")],["part-time"])
+
+
     def test_compound_possessive_is_not_split_in_merge_mode(self):
         from vocab_lab import tokenize
         item=find_compounds("mother-in-law’s")[0]

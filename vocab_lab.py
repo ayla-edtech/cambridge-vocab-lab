@@ -116,17 +116,21 @@ def search_forms(
     listening: list[Path] | None = None,
     lexicon: CustomLexicon | None = None,
     reader=None,
+    hyphen_mode: str = "split",
 ) -> tuple[str, list[dict[str, str | int]]]:
     """Find only the observed forms in a known word family."""
     query = query.strip().replace("’", "'").lower()
     if not WORD.fullmatch(query):
-        raise ValueError("Search for a single English word.")
+        forms = find_compounds(query) if hyphen_mode == "merge" else []
+        if len(forms) != 1 or forms[0].original != query:
+            raise ValueError("Search for a single English word.")
+        query = forms[0].normalized
     norm = lexicon.normalize if lexicon else normalize
     candidates_for = lexicon.known_forms if lexicon else known_forms
     base = norm(query)
     candidates = candidates_for(base)
     # Use ungrouped counts: each result represents exactly one observed spelling.
-    all_rows = analyze(paths, reading=reading, listening=listening, reader=reader)
+    all_rows = analyze(paths, reading=reading, listening=listening, reader=reader,hyphen_mode=hyphen_mode)
     matches = [
         {
             "lemma": base,
@@ -144,10 +148,10 @@ def search_forms(
     return base, matches
 
 
-def coverage_report(paths=None, *, reading=None, listening=None, lexicon=None, reader=None):
+def coverage_report(paths=None, *, reading=None, listening=None, lexicon=None, reader=None, hyphen_mode="split"):
     """列出尚未收录或需要人工判断的实际词形及出现次数。"""
     status = lexicon.coverage_status if lexicon else coverage_status
-    rows = analyze(paths, reading=reading, listening=listening, reader=reader)
+    rows = analyze(paths, reading=reading, listening=listening, reader=reader,hyphen_mode=hyphen_mode)
     return [
         {**row, "coverage_status": status(str(row["word"]))}
         for row in rows if status(str(row["word"])) in {"ambiguous", "unlisted"}
@@ -548,7 +552,7 @@ def run_cli(resources) -> None:
             print(f"已找到 {len(rows)} 处原文语境，已保存：{output}")
             return
         if args.search is not None:
-            base, rows = search_forms(args.search, args.sources, reading=args.reading, listening=args.listening, lexicon=lexicon, reader=reader)
+            base, rows = search_forms(args.search, args.sources, reading=args.reading, listening=args.listening, lexicon=lexicon, reader=reader,hyphen_mode=args.hyphen_mode)
             write_csv(rows, output, fieldnames=SEARCH_FIELDS)
             total = sum(int(row["frequency"]) for row in rows)
             print(f"{base}: {len(rows)} observed form(s), {total} total occurrence(s).")
@@ -561,7 +565,7 @@ def run_cli(resources) -> None:
             print(f"Saved: {output}")
             return
         if args.coverage:
-            rows = coverage_report(args.sources, reading=args.reading, listening=args.listening, lexicon=lexicon, reader=reader)
+            rows = coverage_report(args.sources, reading=args.reading, listening=args.listening, lexicon=lexicon, reader=reader,hyphen_mode=args.hyphen_mode)
             write_csv(rows, output, fieldnames=COVERAGE_FIELDS)
             print(f"需复核的词形：{len(rows)}。已保存：{output}")
             return
