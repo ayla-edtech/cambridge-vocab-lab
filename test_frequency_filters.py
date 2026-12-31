@@ -30,3 +30,21 @@ class FrequencyFilterTests(unittest.TestCase):
         self.assertEqual([r["word"] for r in filter_rows(rows,min_frequency=2,top=2)],["b","a"])
         self.assertEqual(filter_rows(rows,top=0),[])
         self.assertEqual([r["word"] for r in rows],["z","a","b","c"])
+
+    def test_save_reload_configuration_and_raw_counts(self):
+        import csv,subprocess,sys,tempfile
+        from pathlib import Path
+        from frequency_filters import load_filter_config
+        with tempfile.TemporaryDirectory() as root:
+            p,config,out,other=[Path(root)/f for f in ("text.txt","filter.json","out.csv","other.csv")]
+            p.write_text("book book park park park a a",encoding="utf-8")
+            cmd=[sys.executable,"vocab_lab.py",str(p)]
+            subprocess.run(cmd+["--min-frequency","2","--top","1","--hide-words","a","--save-filter",str(config),"-o",str(out)],check=True,capture_output=True)
+            self.assertEqual(load_filter_config(config)["top"],1)
+            self.assertEqual(load_filter_config(config)["hidden_words"],"a")
+            subprocess.run(cmd+["--filter-config",str(config),"-o",str(other)],check=True,capture_output=True)
+            self.assertEqual(out.read_bytes(),other.read_bytes())
+            with out.open(encoding="utf-8-sig",newline="") as f:
+                self.assertEqual([r["word"] for r in csv.DictReader(f)],["park"])
+            with out.with_name("out_raw.csv").open(encoding="utf-8-sig",newline="") as f:
+                self.assertEqual(len(list(csv.DictReader(f))),3)

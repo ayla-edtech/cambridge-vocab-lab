@@ -19,6 +19,7 @@ from source_metadata import load_source_metadata, part_frequency, source_word_co
 from level_annotations import load_level_annotations, annotate_frequency, filter_levels, level_coverage
 from pos_annotations import load_pos_annotations, annotate_pos, context_pos_review, pos_category_summary, load_context_confirmations, apply_context_confirmations
 from learning_targets import load_targets, practice_list
+from frequency_filters import filter_rows, DEFAULTS, load_filter_config, save_filter_config, validate_filter_config
 
 WORD = re.compile(r"[A-Za-z]+(?:['’][A-Za-z]+)*")
 
@@ -183,6 +184,13 @@ def main() -> None:
     parser.add_argument("--exclude-instructions", action="store_true", help="排除常见独立考试说明")
     parser.add_argument("--exclude-lines", help="所有输入文本均排除所选行，如 2,5-7")
     parser.add_argument("--filter-audit", type=Path, help="另存排除内容审计表")
+    parser.add_argument("--min-frequency",type=int)
+    parser.add_argument("--min-reading",type=int)
+    parser.add_argument("--min-listening",type=int)
+    parser.add_argument("--min-sources",type=int)
+    parser.add_argument("--top",type=int)
+    parser.add_argument("--filter-config",type=Path,help="加载此前保存的筛选配置")
+    parser.add_argument("--save-filter",type=Path,help="保存本次筛选配置")
     parser.add_argument("--hide-words", help="仅从普通词频表隐藏指定词，例如 a,an,the,of")
     parser.add_argument("--raw-output", type=Path, help="隐藏词之前的完整统计表")
     parser.add_argument("--priority-output", type=Path, help="另存重点基础词教学表")
@@ -225,6 +233,18 @@ def main() -> None:
     mode.add_argument("--export-custom-families", action="store_true", help="导出标准化自定义词族表")
     parser.add_argument("-o", "--output", type=Path, help="CSV output (default: frequency.csv or word_search.csv)")
     args = parser.parse_args()
+    filter_keys=("min_frequency","min_reading","min_listening","min_sources","top")
+    threshold_active=bool(args.filter_config or args.save_filter or any(getattr(args,k) is not None for k in filter_keys))
+    try:
+        configuration=load_filter_config(args.filter_config) if args.filter_config else DEFAULTS.copy()
+        configuration.update({k:getattr(args,k) for k in filter_keys if getattr(args,k) is not None})
+        if args.hide_words is not None:
+            configuration["hidden_words"]=args.hide_words
+        configuration=validate_filter_config(configuration)
+        if args.hide_words is None and configuration["hidden_words"]:
+            args.hide_words=configuration["hidden_words"]
+    except (OSError,ValueError) as error:
+        parser.error(str(error))
     output = args.output or Path("target_practice.csv" if args.target_practice else "pos_report.csv" if args.pos_report else "pos_context.csv" if args.pos_context is not None else "pos_summary.csv" if args.pos_summary else "level_report.csv" if args.level_report else "level_coverage.csv" if args.level_coverage else "part_frequency.csv" if args.part_frequency else "source_search.csv" if args.source_search is not None else "source_report.csv" if args.source_report else "relative_frequency.csv" if args.relative_frequency else "document_totals.csv" if args.document_totals else "grammar_review.csv" if args.grammar_review else "compounds.csv" if args.compounds else "compound_context.csv" if args.compound_context else "contractions.csv" if args.contractions else "contraction_context.csv" if args.contraction_context else "context.csv" if args.context is not None else "custom_families.csv" if args.export_custom_families else "word_search.csv" if args.search is not None else "coverage.csv" if args.coverage else "frequency.csv")
     all_paths = args.sources + args.reading + args.listening
     if args.target_practice != bool(args.target_list):
@@ -259,7 +279,7 @@ def main() -> None:
         args.filter_audit.resolve() in {path.resolve() for path in all_paths + ([args.custom_families] if args.custom_families else [])}):
         parser.error("排除日志不能覆盖输入或其他输出。")
     hidden_output = args.raw_output or output.with_name(output.stem + "_raw.csv")
-    if args.hide_words is not None or args.raw_output or args.priority_output:
+    if args.hide_words is not None or args.raw_output or args.priority_output or threshold_active:
         if args.search is not None or args.context is not None or args.coverage or args.export_custom_families or args.contractions or args.contraction_context or args.compounds or args.compound_context or args.grammar_review or args.relative_frequency or args.document_totals or metadata_mode or level_mode or pos_mode or args.target_practice:
             parser.error("隐藏词仅适用于普通词频表，不影响专项复习。")
         if hidden_output.resolve() in {output.resolve(), *(path.resolve() for path in all_paths + ([args.custom_families] if args.custom_families else []))} or (
@@ -281,6 +301,16 @@ def main() -> None:
             reserved.add(args.filter_audit.resolve())
         if grammar_output.resolve() in reserved or args.grammar_review:
             parser.error("语法复习摘录不能覆盖输入或其他输出。")
+    if args.filter_config and args.filter_config.resolve() in {output.resolve(),hidden_output.resolve(),priority_output.resolve(),grammar_output.resolve(),
+                      *([args.filter_audit.resolve()] if args.filter_audit else []),
+                      *([args.save_filter.resolve()] if args.save_filter else [])}:
+        parser.error("输出文件不能覆盖筛选配置输入。")
+    if args.save_filter:
+        reserved={output.resolve(),hidden_output.resolve(),priority_output.resolve(),grammar_output.resolve(),
+                  *(path.resolve() for path in all_paths + ([args.custom_families] if args.custom_families else [])),
+                  *([args.filter_audit.resolve()] if args.filter_audit else [])}
+        if args.save_filter.resolve() in reserved:
+            parser.error("配置输出不能覆盖输入或其他输出。")
     try:
         records=load_source_metadata(args.source_metadata) if metadata_mode else None
         if metadata_mode:
@@ -448,10 +478,13 @@ def main() -> None:
             write_csv(protected_frequency(rows), priority_output,
                       fieldnames=FREQUENCY_FIELDS + ["teaching_level","teaching_focus"])
             print(f"已保留重点基础词表：{priority_output}")
-        if args.hide_words is not None or args.raw_output:
+        if args.hide_words is not None or args.raw_output or threshold_active:
             hidden = parse_hidden_words(args.hide_words or "")
             write_csv(rows, hidden_output)
             rows = filter_frequency(rows, hidden)
+            rows = filter_rows(rows, **{k:configuration[k] for k in filter_keys})
+            if args.save_filter:
+                save_filter_config(configuration,args.save_filter)
             print(f"已保留完整统计：{hidden_output}")
         write_csv(rows, output)
     except (OSError, UnicodeError, ValueError) as error:

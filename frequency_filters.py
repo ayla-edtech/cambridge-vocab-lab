@@ -20,3 +20,34 @@ def filter_rows(rows, *, min_frequency=0, min_reading=0, min_listening=0, min_so
         nonnegative(top,"保留词数")
         filtered=sorted(filtered,key=lambda row:(-row["frequency"],str(row["word"])))[:top]
     return filtered
+
+
+DEFAULTS={"min_frequency":0,"min_reading":0,"min_listening":0,"min_sources":0,"top":None,"hidden_words":""}
+
+
+def validate_filter_config(config):
+    """配置仅允许已知筛选字段，拒绝任意或无效参数。"""
+    if not isinstance(config,dict) or not set(config)<=DEFAULTS.keys():
+        raise ValueError("筛选配置含未知字段。")
+    result={**DEFAULTS,**config}
+    for key in ("min_frequency","min_reading","min_listening","min_sources"):
+        nonnegative(result[key],key)
+    if result["top"] is not None:
+        nonnegative(result["top"],"top")
+    from teaching_review import parse_hidden_words
+    if not isinstance(result["hidden_words"],str):
+        raise ValueError("隐藏词必须是英文词字符串。")
+    parse_hidden_words(result["hidden_words"])
+    return result
+
+
+def load_filter_config(path):
+    import json
+    from pathlib import Path
+    return validate_filter_config(json.loads(Path(path).read_text(encoding="utf-8-sig")))
+
+
+def save_filter_config(config,path):
+    import json
+    from pathlib import Path
+    Path(path).write_text(json.dumps(validate_filter_config(config),ensure_ascii=False,indent=2)+"\n",encoding="utf-8")

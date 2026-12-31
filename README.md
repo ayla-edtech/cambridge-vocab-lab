@@ -361,3 +361,12 @@ python vocab_lab.py --reading examples/reading.txt --target-list learning_target
 某词出现多次，可能只是由于它在一篇文章中反复出现。教师可设置最低来源文件数，筛选在多份材料中反复出现的词。
 
 如果复习时间有限，可以在频次和来源条件满足后仅保留前若干个词。相同频次按词形排序，结果可以重复获得。
+
+### 保存和重复使用筛选方案
+
+可保存总词频、技能词频、来源数、前 N 项以及隐藏词的组合。使用相同方案时，原始完整词频仍会另存。
+
+```sh
+python vocab_lab.py --reading examples/reading.txt --min-frequency 2 --top 20 --save-filter review.json
+python vocab_lab.py --reading examples/reading.txt --filter-config review.json
+```
