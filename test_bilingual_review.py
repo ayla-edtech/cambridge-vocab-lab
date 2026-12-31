@@ -26,3 +26,11 @@ class BilingualReviewTests(unittest.TestCase):
             p.write_text(head+row+row,encoding="utf-8")
             with self.assertRaisesRegex(ValueError,"第 3 行"):
                 load_bilingual_entries(p)
+
+    def test_choose_sense_only_by_explicit_selection(self):
+        from bilingual_review import choose_sense,load_bilingual_entries
+        records=load_bilingual_entries("bilingual_review_example.csv")
+        self.assertEqual(len(choose_sense("book",records)),2)
+        self.assertEqual(choose_sense("book",records,pos="verb")[0].chinese,"预订")
+        self.assertEqual(choose_sense("book",records,sense="书籍")[0].chinese,"书")
+        self.assertEqual(choose_sense("book",records,sense="未知"),())

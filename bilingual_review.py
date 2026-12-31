@@ -51,3 +51,10 @@ def load_bilingual_entries(path):
             except ValueError as error:
                 raise ValueError(f"词表第 {line} 行：{error}") from error
     return result
+
+
+def choose_sense(word,entries,*,pos="",sense=""):
+    """仅按教师明确指定的词性或义项选择；默认保留全部候选。"""
+    candidates=[e for e in entries if e.word==word.lower() and (not pos or e.pos==pos.lower()) and
+                (not sense or e.sense==sense)]
+    return tuple(sorted(candidates,key=lambda e:(e.pos,e.sense,e.chinese,e.source)))
