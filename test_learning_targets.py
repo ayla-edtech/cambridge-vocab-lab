@@ -3,6 +3,12 @@ from learning_targets import TARGETS,parse_targets
 
 
 class LearningTargetTests(unittest.TestCase):
+    def test_specific_form_normalizes_apostrophe(self):
+        from learning_targets import LearningTarget
+        item=LearningTarget.from_row({"word":"do","form":"DON’T","targets":"listening","source":"教师"})
+        self.assertEqual(item.form,"don't")
+
+
     def test_base_learning_target_normalizes_hyphen(self):
         from learning_targets import LearningTarget
         item=LearningTarget.from_row({"word":"PART‑TIME","targets":"recognition","source":"教师"})

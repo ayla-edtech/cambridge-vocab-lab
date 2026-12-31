@@ -38,7 +38,7 @@ class LearningTarget:
         source=row["source"].strip()
         if not WORD.fullmatch(word) or not source:
             raise ValueError("掌握目标需要英文原词和教师标注来源。")
-        form=row.get("form","").strip().lower()
+        form=normalize_compound(row.get("form","").strip())
         pos=row.get("pos","").strip().lower()
         sense=row.get("sense","").strip()
         from pos_annotations import POS_LABELS
