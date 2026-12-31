@@ -120,7 +120,8 @@ class VocabularyTests(unittest.TestCase):
         for form, base in {"broke": "break", "broken": "break", "blew": "blow",
                            "blown": "blow", "fed": "feed", "held": "hold", "stole": "steal",
                            "stolen": "steal", "spelt": "spell", "woke": "wake",
-                           "woken": "wake", "lain": "lie", "laid": "lay"}.items():
+                           "woken": "wake", "lain": "lie", "laid": "lay",
+                           "setting": "set", "spreading": "spread", "tore": "tear", "sought": "seek"}.items():
             self.assertEqual(normalize(form), base)
         self.assertEqual(normalize("lay"), "lay")
         self.assertEqual(normalize("shot"), "shot")
