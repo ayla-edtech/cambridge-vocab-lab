@@ -21,6 +21,8 @@ NEGATIVE = {
     "needn't": ("need not",),
     "shan't": ("shall not",),
     "mightn't": ("might not",),
+    "oughtn't": ("ought not",),
+    "daren't": ("dare not",),
 }
 
 
