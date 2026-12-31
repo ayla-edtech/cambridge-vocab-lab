@@ -27,3 +27,27 @@ class Entry:
         if not WORD.fullmatch(word) or not chinese or pos not in POS_LABELS or not source or not sense:
             raise ValueError("双语词条需包含英文词、中文释义、词性、义项标识和来源。")
         return cls(word,chinese,pos,sense,source)
+
+
+def load_bilingual_entries(path):
+    """读取教师有权使用的英中词表并验证字段和重复项。"""
+    import csv
+    from pathlib import Path
+    result=[]
+    seen=set()
+    with Path(path).open(encoding="utf-8-sig",newline="") as f:
+        reader=csv.DictReader(f)
+        if tuple(reader.fieldnames or ())!=FIELDS:
+            raise ValueError("双语词表表头应为："+",".join(FIELDS))
+        for line,row in enumerate(reader,2):
+            try:
+                if None in row or any(row.get(key) is None for key in FIELDS):
+                    raise ValueError("词表字段数量不正确。")
+                item=Entry.from_row(row)
+                if item in seen:
+                    raise ValueError("重复词条。")
+                seen.add(item)
+                result.append(item)
+            except ValueError as error:
+                raise ValueError(f"词表第 {line} 行：{error}") from error
+    return result

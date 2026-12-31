@@ -398,3 +398,5 @@ python student_progress.py review S-001 frequency.csv
 ## 双语复习表
 
 教师可使用[英中词汇模板](bilingual_review_example.csv)登记英文、中文释义、词性、义项和来源。同一个词的不同含义可以分别填写，便于学生精准复习。
+
+教师可导入自己有使用权限的教学释义表。程序会检查必要字段与重复词条，并标出错误行，不自动抓取或发布第三方词典内容。
