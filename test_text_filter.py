@@ -3,6 +3,13 @@ from text_filter import filter_text
 
 
 class TextFilterTests(unittest.TestCase):
+    def test_fullwidth_question_markers(self):
+        text="（１２）\n３．\n4、\nI read 4 books."
+        clean,rows=filter_text(text)
+        self.assertEqual([r.line for r in rows],[1,2,3])
+        self.assertIn("I read 4 books.",clean)
+
+
     def test_standalone_numbers_only_and_offsets(self):
         text = "1.\nI have 2 books.\n(12)\n3)\nNext question\n"
         clean, excluded = filter_text(text)

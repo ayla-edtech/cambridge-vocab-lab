@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import re
 
-QUESTION_NUMBER = re.compile(r"\s*(?:\d{1,3}[.)]?|\(\d{1,3}\))\s*")
+QUESTION_NUMBER = re.compile(r"\s*(?:\d{1,3}[.)．）、]?|[（(]\d{1,3}[）)])\s*")
 PAGE_NUMBER = re.compile(r"\s*page\s+\d+(?:\s+of\s+\d+)?\s*", re.I)
 HEADING = re.compile(r"\s*(?:(?:reading|listening|writing|speaking)\s+part\s+\d+|test\s+\d+|turn\s+over|end\s+of\s+(?:test|paper))\s*", re.I)
 
