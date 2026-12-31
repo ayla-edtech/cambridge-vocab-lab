@@ -57,7 +57,13 @@ def load_bilingual_entries(path):
 
 def choose_sense(word,entries,*,pos="",sense=""):
     """仅按教师明确指定的词性或义项选择；默认保留全部候选。"""
-    candidates=[e for e in entries if e.word==word.lower() and (not pos or e.pos==pos.lower()) and
+    from hyphenated import normalize_compound
+    word=normalize_compound(word.strip())
+    pos=pos.strip().lower()
+    sense=sense.strip()
+    if pos and pos not in POS_LABELS:
+        raise ValueError("指定的词性无效。")
+    candidates=[e for e in entries if e.word==word and (not pos or e.pos==pos) and
                 (not sense or e.sense==sense)]
     return tuple(sorted(candidates,key=lambda e:(e.pos,e.sense,e.chinese,e.source)))
 

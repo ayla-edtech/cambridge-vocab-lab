@@ -5,6 +5,14 @@ from bilingual_review import Entry,FIELDS
 
 
 class BilingualReviewTests(unittest.TestCase):
+    def test_sense_query_normalizes_and_checks_pos(self):
+        from bilingual_review import Entry,choose_sense
+        item=Entry("book","书","noun","书籍","教师")
+        self.assertEqual(choose_sense(" BOOK ",[item],pos=" NOUN ",sense=" 书籍 "),(item,))
+        with self.assertRaises(ValueError):
+            choose_sense("book",[item],pos="unknown")
+
+
     def test_import_error_uses_physical_csv_line_number(self):
         import tempfile
         from pathlib import Path
