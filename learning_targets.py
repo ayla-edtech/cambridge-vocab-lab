@@ -104,6 +104,7 @@ def practice_list(raw_rows, grouped_rows, records, *, stage="", target=None):
     raw={r["word"]:r for r in raw_rows}
     grouped={r["word"]:r for r in grouped_rows}
     result=[]
+    seen=set()
     for item in records:
         if item.stage and item.stage!=stage:
             continue
@@ -113,6 +114,10 @@ def practice_list(raw_rows, grouped_rows, records, *, stage="", target=None):
         for kind in item.targets:
             if target and kind!=target:
                 continue
+            key=(item.word,item.form,item.pos,item.sense,item.stage,item.source,kind)
+            if key in seen:
+                continue
+            seen.add(key)
             result.append({"word":item.word,"form":item.form,"pos":item.pos,"sense":item.sense,
                            "stage":item.stage or "all","target":kind,"target_label":TARGETS[kind],
                            "frequency":observed["frequency"],"source":item.source,

@@ -3,6 +3,13 @@ from learning_targets import TARGETS,parse_targets
 
 
 class LearningTargetTests(unittest.TestCase):
+    def test_overlapping_targets_do_not_repeat_activities(self):
+        from learning_targets import LearningTarget,practice_list
+        row={"word":"visit","frequency":2}
+        entries=[LearningTarget("visit",("recognition",),"教师"),LearningTarget("visit",("recognition","listening"),"教师")]
+        self.assertEqual([r["target"] for r in practice_list([row],[row],entries)],["recognition","listening"])
+
+
     def test_stage_query_normalizes_case_and_spaces(self):
         from learning_targets import load_targets,target_for_word
         rows=load_targets("learning_targets_stage_example.csv")
