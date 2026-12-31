@@ -121,7 +121,7 @@ class VocabularyTests(unittest.TestCase):
                            "blown": "blow", "fed": "feed", "held": "hold", "stole": "steal",
                            "stolen": "steal", "spelt": "spell", "woke": "wake",
                            "woken": "wake", "lain": "lie", "laid": "lay",
-                           "setting": "set", "spreading": "spread", "tore": "tear", "sought": "seek"}.items():
+                           "sets": "set", "spreading": "spread", "tore": "tear", "sought": "seek"}.items():
             self.assertEqual(normalize(form), base)
         self.assertEqual(normalize("lay"), "lay")
         self.assertEqual(normalize("shot"), "shot")
@@ -153,7 +153,8 @@ class VocabularyTests(unittest.TestCase):
             self.assertEqual(actual["quokka"]["frequency"], "2")
 
     def test_ambiguous_and_unknown_forms_stay_intact(self):
-        for word in ("saw", "left", "news", "physics", "lives", "flourishing", "series", "reading"):
+        for word in ("saw", "left", "news", "physics", "lives", "flourishing", "series", "reading",
+                     "tears", "setting", "waters", "practice", "practices"):
             self.assertEqual(normalize(word), word)
 
     def test_grouping_preserves_counts_by_skill_and_original_form(self):

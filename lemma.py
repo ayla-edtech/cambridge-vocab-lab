@@ -339,7 +339,7 @@ IRREGULAR_FAMILIES = {
 AMBIGUOUS = {"saw", "left", "found", "fell", "rose", "better", "best",
              "lives", "flies", "felt", "drunk", "meeting", "reading", "leaves", "thought", "lost",
              "writing", "being", "making", "shopping", "living", "meaning",
-             "building", "dress", "dresses", "painting", "crossing", "packing", "calling", "training", "promising", "surprising", "including", "lay", "bit", "shot", "fitting", "lighting", "hung", "people", "less", "least", "further", "eldest", "elder", "news", "physics", "series", "species"}
+             "building", "dress", "dresses", "painting", "crossing", "packing", "calling", "training", "promising", "surprising", "including", "lay", "bit", "shot", "fitting", "lighting", "hung", "people", "less", "least", "further", "eldest", "elder", "news", "physics", "series", "species", "tears", "setting", "waters", "practice", "practices"}
 
 FAMILY_MAP = {
     form: lemma
