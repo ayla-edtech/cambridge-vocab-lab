@@ -47,3 +47,33 @@ def load_families(path) -> list[Family]:
             except ValueError as error:
                 raise ValueError(f"第 {line} 行：{error}") from error
         return result
+
+
+class CustomLexicon:
+    """仅影响本次分析的教师词库，不改写内置词库。"""
+
+    def __init__(self, families: list[Family]):
+        self.families = tuple(families)
+        self.mapping = {form: family.lemma for family in families for form in family.forms}
+        self.bases = {family.lemma for family in families}
+
+    def normalize(self, word: str) -> str:
+        from lemma import normalize
+        if word in self.bases:
+            return word
+        return self.mapping.get(word, normalize(word))
+
+    def known_forms(self, base: str) -> set[str]:
+        from lemma import known_forms
+        candidates = known_forms(base)
+        candidates.update(form for form, target in self.mapping.items() if target == base)
+        return {form for form in candidates
+                if form not in self.mapping or self.mapping[form] == base or form == base}
+
+    def coverage_status(self, word: str) -> str:
+        from lemma import coverage_status
+        if word in self.bases:
+            return "base"
+        if word in self.mapping:
+            return "known"
+        return coverage_status(word)

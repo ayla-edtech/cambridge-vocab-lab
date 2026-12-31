@@ -8,6 +8,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from lemma import coverage_status, known_forms, normalize
+from custom_lexicon import CustomLexicon, load_families
 
 WORD = re.compile(r"[A-Za-z]+(?:['’][A-Za-z]+)*")
 
@@ -23,6 +24,7 @@ def analyze(
     reading: list[Path] | None = None,
     listening: list[Path] | None = None,
     lemmatize: bool = False,
+    lexicon: CustomLexicon | None = None,
 ) -> list[dict[str, str | int]]:
     """Count words by skill, optionally grouping known inflected word forms."""
     def unique(items: list[Path] | None) -> set[Path]:
@@ -49,7 +51,7 @@ def analyze(
         for path in sorted(group):
             words = tokenize(path.read_text(encoding="utf-8-sig"))
             for original in words:
-                word = normalize(original) if lemmatize else original
+                word = (lexicon.normalize(original) if lexicon else normalize(original)) if lemmatize else original
                 totals[word] += 1
                 word_forms[word][original] += 1
                 if skill in by_skill:
@@ -75,20 +77,23 @@ def search_forms(
     *,
     reading: list[Path] | None = None,
     listening: list[Path] | None = None,
+    lexicon: CustomLexicon | None = None,
 ) -> tuple[str, list[dict[str, str | int]]]:
     """Find only the observed forms in a known word family."""
     query = query.strip().replace("’", "'").lower()
     if not WORD.fullmatch(query):
         raise ValueError("Search for a single English word.")
-    base = normalize(query)
-    candidates = known_forms(base)
+    norm = lexicon.normalize if lexicon else normalize
+    candidates_for = lexicon.known_forms if lexicon else known_forms
+    base = norm(query)
+    candidates = candidates_for(base)
     # Use ungrouped counts: each result represents exactly one observed spelling.
     all_rows = analyze(paths, reading=reading, listening=listening)
     matches = [
         {
             "lemma": base,
             "word_form": row["word"],
-            "match_status": "base" if row["word"] == base else ("known" if normalize(str(row["word"])) == base else "ambiguous"),
+            "match_status": "base" if row["word"] == base else ("known" if norm(str(row["word"])) == base else "ambiguous"),
             "frequency": row["frequency"],
             "reading_frequency": row["reading_frequency"],
             "listening_frequency": row["listening_frequency"],
@@ -101,12 +106,13 @@ def search_forms(
     return base, matches
 
 
-def coverage_report(paths=None, *, reading=None, listening=None):
+def coverage_report(paths=None, *, reading=None, listening=None, lexicon=None):
     """列出尚未收录或需要人工判断的实际词形及出现次数。"""
+    status = lexicon.coverage_status if lexicon else coverage_status
     rows = analyze(paths, reading=reading, listening=listening)
     return [
-        {**row, "coverage_status": coverage_status(str(row["word"]))}
-        for row in rows if coverage_status(str(row["word"])) in {"ambiguous", "unlisted"}
+        {**row, "coverage_status": status(str(row["word"]))}
+        for row in rows if status(str(row["word"])) in {"ambiguous", "unlisted"}
     ]
 
 
@@ -139,6 +145,7 @@ def main() -> None:
     parser.add_argument("sources", nargs="*", type=Path, help="Unclassified UTF-8 text files (legacy mode)")
     parser.add_argument("--reading", nargs="+", action="extend", type=Path, default=[], help="Reading text files")
     parser.add_argument("--listening", nargs="+", action="extend", type=Path, default=[], help="Listening transcript files")
+    parser.add_argument("--custom-families", type=Path, help="教师自定义词族表")
     parser.add_argument("--lemmatize", action="store_true", help="Merge known inflected word forms into base forms")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--search", metavar="WORD", help="Find observed spellings of one known word family")
@@ -149,11 +156,12 @@ def main() -> None:
     all_paths = args.sources + args.reading + args.listening
     if not all_paths:
         parser.error("Provide at least one text file.")
-    if output.resolve() in {path.resolve() for path in all_paths}:
+    if output.resolve() in {path.resolve() for path in all_paths + ([args.custom_families] if args.custom_families else [])}:
         parser.error("The output must not overwrite an input.")
     try:
+        lexicon = CustomLexicon(load_families(args.custom_families)) if args.custom_families else None
         if args.search is not None:
-            base, rows = search_forms(args.search, args.sources, reading=args.reading, listening=args.listening)
+            base, rows = search_forms(args.search, args.sources, reading=args.reading, listening=args.listening, lexicon=lexicon)
             write_csv(rows, output, fieldnames=SEARCH_FIELDS)
             total = sum(int(row["frequency"]) for row in rows)
             print(f"{base}: {len(rows)} observed form(s), {total} total occurrence(s).")
@@ -166,11 +174,11 @@ def main() -> None:
             print(f"Saved: {output}")
             return
         if args.coverage:
-            rows = coverage_report(args.sources, reading=args.reading, listening=args.listening)
+            rows = coverage_report(args.sources, reading=args.reading, listening=args.listening, lexicon=lexicon)
             write_csv(rows, output, fieldnames=COVERAGE_FIELDS)
             print(f"需复核的词形：{len(rows)}。已保存：{output}")
             return
-        rows = analyze(args.sources, reading=args.reading, listening=args.listening, lemmatize=args.lemmatize)
+        rows = analyze(args.sources, reading=args.reading, listening=args.listening, lemmatize=args.lemmatize, lexicon=lexicon)
         write_csv(rows, output)
     except (OSError, UnicodeError, ValueError) as error:
         parser.exit(1, f"{error}\n")

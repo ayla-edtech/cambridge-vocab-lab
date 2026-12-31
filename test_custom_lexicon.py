@@ -32,3 +32,18 @@ class CustomLexiconTests(unittest.TestCase):
             p.write_text("word,forms\ncamp,camps\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "表头"):
                 load_families(p)
+
+    def test_custom_families_in_analysis_and_search(self):
+        import tempfile
+        from custom_lexicon import CustomLexicon
+        from vocab_lab import analyze, search_forms, coverage_report
+        lexicon = CustomLexicon([Family("knit", ("knits", "knitted", "knitting")), Family("mend", ("mended",))])
+        with tempfile.TemporaryDirectory() as root:
+            p = Path(root) / "text.txt"
+            p.write_text("knit knitted knitting mended walked", encoding="utf-8")
+            rows = {r["word"]: r for r in analyze([p], lemmatize=True, lexicon=lexicon)}
+            self.assertEqual(rows["knit"]["frequency"], 3)
+            self.assertEqual(rows["walk"]["frequency"], 1)
+            self.assertEqual(search_forms("knitted", [p], lexicon=lexicon)[0], "knit")
+            self.assertEqual(coverage_report([p], lexicon=lexicon), [])
+            self.assertIn("knitted", {r["word"] for r in analyze([p], lemmatize=True)})
